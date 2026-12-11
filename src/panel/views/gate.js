@@ -139,6 +139,13 @@ function credsForm(host) {
       keyInput,
       h('div.hint', 'همان مقداری که به‌عنوان secret با نام PANEL_KEY روی سرور گذاشته‌اید.'),
     ]));
+    wrap.appendChild(h('div.deploy-help', [
+      h('div.tiny.faint', { style: { marginBottom: '7px' } }, 'سرور ندارید؟ رایگان راه‌اندازی کنید:'),
+      h('div.row.gap8', { style: { flexWrap: 'wrap' } }, [
+        h('a.btn.btn-sm.btn-soft', { href: 'https://render.com/deploy?repo=https://github.com/morymahrad-hue/nahan', target: '_blank', rel: 'noopener' }, '🚀 Render (چند دقیقه‌ای)'),
+        h('a.btn.btn-sm.btn-ghost', { href: 'https://github.com/morymahrad-hue/nahan/blob/main/docs/ALWAYS_ON.md', target: '_blank', rel: 'noopener' }, '☁️ Cloudflare Worker (همیشه‌روشن)'),
+      ]),
+    ]));
     wrap.appendChild(h('label.checkbox-line', { style: { marginBottom: '12px' } }, [remember, ' ' + 'مرا به خاطر بسپار (نشست ۱۲ ساعته)']));
     if (error) wrap.appendChild(h('div.banner.danger', { style: { marginBottom: '12px' } }, [icon('alert', 15), h('span', error)]));
     const sBtn = h('button.btn.btn-primary.btn-lg.btn-block', [icon('plug', 17), 'اتصال به سرور']);
