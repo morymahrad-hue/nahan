@@ -16,4 +16,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run check
       - run: npm test
+      - name: Worker e2e (webhook + KV + cron)
+        run: npm run server:worker
+      - name: Node server e2e (registration → approval → games → restart)
+        run: npm run server:test
+      - name: Always-on supervisor e2e (crash-restart + state branch)
+        run: npm run server:supervisor

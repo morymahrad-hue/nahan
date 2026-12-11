@@ -76,10 +76,46 @@
 1. **موتور داخلی پنل**: polling با بازگشت خودکار (backoff)، watchdog هر ۴۵ ثانیه، ادامه از آخرین
    `offset` پس از بارگذاری مجدد، ارسال با صف و فاصلهٔ ایمن.
 2. **PWA**: پنل را از منوی مرورگر «افزودن به صفحهٔ اصلی» کنید؛ مثل اپ باز می‌شود و تب پین‌شده کافی است.
-3. **۲۴/۷ واقعی**: از صفحهٔ «دستورها و کدها» کد کامل **Node.js** یا **Cloudflare Worker** را بردارید
-   (با همان تنظیمات پنل) و روی سرور/ورکر اجرا کنید؛ دیگر وابسته به مرورگر نیست.
+3. **۲۴/۷ واقعی (آماده و تست‌شده)**: سرور مستقل داخل همین مخزن است. فقط **دو مقدار** لازم دارید
+   (`BOT_TOKEN` و `OWNER_ID`) که در Secrets میزبان گذاشته می‌شوند — نه در کد.
 
-> در حالت مرورگری، اگر تب بسته شود موتور متوقف می‌شود — این محدودیت ذاتی مرورگر است؛ برای پایداری کامل از لایهٔ ۳ استفاده کنید.
+> در حالت مرورگری، اگر تب بسته شود موتور متوقف می‌شود؛ این محدودیت ذاتی مرورگر است.
+> برای پایداری کامل، سرور ۲۴/۷ را روشن کنید (پایین را ببینید).
+
+---
+
+## ♾️ اجرای واقعی ۲۴/۷ (سرور مستقل)
+
+پنل یک صفحهٔ استاتیک است و نمی‌تواند ربات را زنده نگه دارد. کنار پنل، یک **سرور کامل و بدون وابستگی**
+در همین مخزن هست که مستقل از مرورگر کار می‌کند و پنل از طریق صفحهٔ **«اتصال سرور»** به آن وصل می‌شود.
+
+| گزینه | هزینه | مناسب برای |
+|---|---|---|
+| **GitHub Actions** (`.github/workflows/bot.yml`) | رایگان (مخزن Public) | شروع سریع، بدون کارت بانکی |
+| **Cloudflare Workers** (`worker/`, `wrangler.toml`) | رایگان | پایدارترین ۲۴/۷ با وب‌هوک |
+| **Render / Fly / Docker** (`render.yaml`, `fly.toml`, `Dockerfile`) | رایگان محدود / کم‌هزینه | کنترل کامل و لاگ زنده |
+
+### راه‌اندازی در ۳ قدم (GitHub Actions)
+
+```text
+1) Settings → Secrets and variables → Actions → New repository secret
+     BOT_TOKEN = 123456789:AAH...      ← توکن ربات بله
+     OWNER_ID  = 700000001             ← آیدی عددی شما
+2) Actions → bot-always-on → Run workflow
+3) پنل → «اتصال سرور» → تست اتصال         (برای Worker/Render)
+```
+
+**چرا پایدار است؟** هر جاب GitHub حداکثر ۶ ساعت عمر دارد؛ `cron` هر ۵ دقیقه نوبت تازه می‌فرستد و
+`tools/bot-actions.mjs` وضعیت (اعضا، درخواست‌ها، امتیازها) را در شاخهٔ `bot-state` ذخیره و
+بازیابی می‌کند، پس هیچ داده‌ای گم نمی‌شود. اگر سرور crash کند، سرپرست دوباره بالا می‌آوردش.
+
+```bash
+# اجرای محلی برای آزمون
+BOT_TOKEN=... OWNER_ID=... PANEL_KEY=test node server/index.js
+# → http://localhost:8080/health
+```
+
+📖 **راهنمای کامل هر سه گزینه، متغیرهای محیطی، API پل و نکات امنیتی:** [`docs/ALWAYS_ON.md`](docs/ALWAYS_ON.md)
 
 ---
 
@@ -89,8 +125,12 @@
 npm install
 npm run dev      # build + serve on http://localhost:4173
 npm run build    # بستهٔ استاتیک در ./dist
-npm test         # ۵۹ تست خودکار (منطق ربات + رندر همهٔ صفحه‌ها با jsdom)
+npm test         # ۱۳۹ تست پنل (منطق ربات + رندر ۲۶ صفحه با jsdom)
 npm run check    # بارگذاری همهٔ ماژول‌ها
+npm run server:worker      # ۲۶ تست Cloudflare Worker (وب‌هوک + KV + cron)
+npm run server:test        # ۵۴ تست اجرای واقعی سرور Node (ثبت‌نام → تأیید → بازی → رأی → ری‌استارت)
+npm run server:supervisor  # ۱۴ تست رفتار ۲۴/۷ (crash-restart + ذخیره/بازیابی در bot-state)
+npm run test:all           # همهٔ بالا با هم — ۲۳۳ بررسی
 ```
 
 ```
@@ -98,9 +138,14 @@ src/
 ├── app.js                  # نقطه ورود، روتر، gate
 ├── config.js               # تنظیمات، داده‌های اولیه، متادیتا
 ├── theme.js                # توکن‌های طراحی (روشن/تیره)
-├── core/                   # store, bale client, runtime, scheduler, rbac, auth, storage, points, configExport
+├── core/                   # store, bale client, runtime, scheduler, rbac, auth, storage, points, configExport, bridge
 ├── bot/                    # router, auth (ثبت‌نام), commands, games, menu
 └── panel/                  # ui kit, icons, shell, css, views/*
+
+server/                     # سرور همیشه‌روشن Node (بدون وابستگی) + engine/bridge/api
+worker/                     # نسخهٔ Cloudflare Workers (وب‌هوک + KV + cron)
+tools/bot-actions.mjs       # سرپرست ۲۴/۷ برای GitHub Actions (crash-restart + ذخیرهٔ وضعیت)
+docs/ALWAYS_ON.md           # راهنمای کامل استقرار
 ```
 
 **بدون وابستگی در زمان اجرا** — تنها devDependencyها: `esbuild` و `jsdom`.

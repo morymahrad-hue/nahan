@@ -1,0 +1,89 @@
+name: bot-always-on
+
+# ============================================================================
+# ربات خانوادهٔ مرادپور — اجرای ۲۴/۷ روی GitHub Actions
+# ----------------------------------------------------------------------------
+# پیش‌نیاز (یک‌بار):
+#   Settings → Secrets and variables → Actions → New repository secret
+#     BOT_TOKEN  = توکن ربات از @BotFather در بله
+#     OWNER_ID   = آیدی عددی شما (در بله به rpbot@ پیام بدهید یا /id در ربات)
+#     PANEL_KEY  = (اختیاری) کلید اتصال پنل — هر رشتهٔ دلخواه
+# سپس: Actions → bot-always-on → Run workflow
+#
+# چرا این‌طور کار می‌کند:
+#   • هر جاب حداکثر ۶ ساعت عمر دارد → cron هر ۵ دقیقه جاب تازه می‌فرستد
+#   • رانر موقتی است → ابزار tools/bot-actions.mjs وضعیت را در شاخهٔ
+#     `bot-state` ذخیره و بازیابی می‌کند (اعضا، درخواست‌ها، امتیازها)
+#   • اگر توکن ثبت نشده باشد، جاب سبز تمام می‌شود و نیازی به دخالت نیست
+# ⚠️ مخزن باید Public باشد تا دقیقه‌های Actions رایگان و نامحدود باشند.
+# ============================================================================
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'tools/bot-actions.mjs'
+      - '.github/workflows/bot.yml'
+
+concurrency:
+  group: moradpour-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  bot:
+    name: ربات همیشه‌روشن
+    runs-on: ubuntu-latest
+    timeout-minutes: 360          # حداکثر مجاز گیت‌هاب = ۶ ساعت
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: بررسی تنظیم توکن
+        id: cfg
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: |
+          if [ -z "$BOT_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=توکن تنظیم نشده::Settings → Secrets → Actions → BOT_TOKEN (و OWNER_ID) را اضافه کنید، سپس این workflow را دوباره اجرا کنید."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "✅ توکن موجود است"
+          fi
+
+      - name: اجرای سرور (با ری‌استارت خودکار و ذخیرهٔ وضعیت)
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          OWNER_ID: ${{ secrets.OWNER_ID }}
+          PANEL_KEY: ${{ secrets.PANEL_KEY }}
+          DATA_DIR: ./data
+          PORT: '8080'
+          SNAPSHOT_MIN: '10'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node tools/bot-actions.mjs
+
+      - name: راهنمای پس از اجرا
+        if: always()
+        run: |
+          echo "### 🌿 ربات خانوادهٔ مرادپور" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.cfg.outputs.ready }}" = "true" ]; then
+            echo "- وضعیت: **اجرا شد** (تا ۶ ساعت؛ cron هر ۵ دقیقه نوبت بعدی را می‌فرستد)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- داده‌ها در شاخهٔ \`bot-state\` ذخیره می‌شوند" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- ⚠️ توکن ثبت نشده است. **BOT_TOKEN** و **OWNER_ID** را در Settings → Secrets → Actions اضافه کنید." >> "$GITHUB_STEP_SUMMARY"
+            echo "- سپس Actions → bot-always-on → Run workflow" >> "$GITHUB_STEP_SUMMARY"
+          fi

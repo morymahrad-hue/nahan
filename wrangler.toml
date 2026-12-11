@@ -1,0 +1,29 @@
+# ============================================================================
+# Cloudflare Workers — گزینهٔ کاملاً رایگان و همیشه‌روشن (وب‌هوک)
+#   1) wrangler kv namespace create BOT_DATA     → id را اینجا بگذارید
+#   2) wrangler kv namespace create PANEL_DATA   → id را اینجا بگذارید
+#   3) wrangler secret put BOT_TOKEN
+#      wrangler secret put OWNER_ID
+#      wrangler secret put PANEL_KEY
+#      wrangler secret put WEBHOOK_SECRET
+#   4) wrangler deploy
+#   5) صفحهٔ /setup را باز کنید و «ثبت وب‌هوک» را بزنید
+# ============================================================================
+name = "moradpour-bot"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[kv_namespaces]]
+binding = "BOT_DATA"
+id = "REPLACE_WITH_BOT_DATA_KV_ID"
+
+[[kv_namespaces]]
+binding = "PANEL_DATA"
+id = "REPLACE_WITH_PANEL_DATA_KV_ID"
+
+[triggers]
+crons = ["*/15 * * * *"]

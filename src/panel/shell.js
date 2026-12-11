@@ -35,6 +35,7 @@ export const NAV = [
   { id: 'texts', label: 'متن‌ها و واژه‌ها', icon: 'edit' },
   { id: 'menu', label: 'منوی ربات', icon: 'layers' },
   { id: 'commands', label: 'دستورها و کدها', icon: 'terminal' },
+  { id: 'server', label: 'اتصال سرور', icon: 'plug' },
   { id: 'install', label: 'نصب و دامنه', icon: 'cloud' },
   { id: 'backup', label: 'پشتیبان و داده', icon: 'database', adminOnly: true },
   { id: 'logs', label: 'گزارش فعالیت', icon: 'file' },

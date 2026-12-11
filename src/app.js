@@ -31,6 +31,7 @@ import { logsView } from './panel/views/logs.js';
 import { helpView } from './panel/views/help.js';
 import { pollsView } from './panel/views/polls.js';
 import { treeView } from './panel/views/tree.js';
+import { serverView } from './panel/views/server.js';
 
 /* --------------------------------- styles -------------------------------- */
 function injectStyles() {
@@ -64,6 +65,7 @@ const ROUTES = {
   texts: textsView,
   menu: menuView,
   commands: commandsView,
+  server: serverView,
   install: installView,
   backup: backupView,
   logs: logsView,

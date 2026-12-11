@@ -514,5 +514,17 @@ html[data-theme="dark"] .stat .val{background:linear-gradient(180deg,#fff,#a7f3d
 .tree-node:hover{transform:translateY(-2px);box-shadow:var(--shadow-2);border-color:var(--brand)}
 .tree-name{font-size:11.5px;font-weight:800;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree-role{font-size:10px;color:var(--text-3)}
+
+/* --- server connection view --- */
+.deploy-opt{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.deploy-num{font-size:18px;font-weight:800;color:#34d399}
+.tabs-inline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.tabs-inline{grid-template-columns:1fr}}
+.step-list{display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step-n{flex:0 0 26px;height:26px;border-radius:9px;display:grid;place-items:center;background:var(--surface-3);color:#6ee7b7;font-weight:700;font-size:12px}
+.step p{margin:3px 0 0}
+.card-soft{background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:16px}
+.maxh{max-height:340px;overflow:auto}
 `;
 

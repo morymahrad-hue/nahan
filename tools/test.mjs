@@ -6,6 +6,7 @@
  */
 import { JSDOM } from 'jsdom';
 import { readFile } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -197,7 +198,7 @@ ok(doc.body.textContent.includes('داشبورد') || doc.body.textContent.inclu
 ok(doc.querySelectorAll('.nav-item').length >= 15, 'همهٔ مسیرها در منو هستند', String(doc.querySelectorAll('.nav-item').length));
 
 // navigate through every route and make sure the content renders
-const routes = ['bot', 'members', 'approvals', 'events', 'polls', 'tree', 'gallery', 'guestbook', 'suggestions', 'messages', 'broadcast', 'notifications', 'games', 'reports', 'admins', 'permissions', 'settings', 'texts', 'menu', 'commands', 'install', 'backup', 'logs', 'help'];
+const routes = ['bot', 'members', 'approvals', 'events', 'polls', 'tree', 'gallery', 'guestbook', 'suggestions', 'messages', 'broadcast', 'notifications', 'games', 'reports', 'admins', 'permissions', 'settings', 'texts', 'menu', 'commands', 'server', 'install', 'backup', 'logs', 'help'];
 for (const r of routes) {
   const nav = [...doc.querySelectorAll('.nav-item')].find((n) => n.dataset.route === r);
   if (!nav) { ok(false, `مسیر ${r} در منو نیست`); continue; }
@@ -384,6 +385,96 @@ console.log('\n▶ Module exports (every export resolves)');
     }
   }
   ok(missing === 0, 'همهٔ importها در ماژول‌ها معتبرند', String(missing));
+}
+
+/* --------------------------- server bridge ------------------------ */
+console.log('\n▶ پل سرور: قرارداد و اعتبارسنجی');
+{
+  const bridge = await import(path.join(root, 'src/core/bridge.js')).catch(() => null);
+  ok(Boolean(bridge), 'ماژول پل سرور بارگذاری می‌شود');
+  ok(['loadBridgeConfig', 'saveBridgeConfig', 'bridge', 'friendlyError'].every((k) => k in bridge), 'توابع پل تعریف شده‌اند');
+  ok(['status', 'state', 'send', 'broadcast', 'approve', 'reject', 'sync'].every((k) => typeof bridge.bridge[k] === 'function'), 'پل سرور عملیات API دارد');
+  ok(/کلید/.test(bridge.friendlyError(new Error('خطای سرور (401)'))), 'خطای 401 پیام فارسی می‌دهد');
+  ok(/اتصال برقرار نشد/.test(bridge.friendlyError(new Error('Failed to fetch'))), 'خطای شبکه پیام راهنما می‌دهد');
+}
+
+console.log('\n▶ سرور: قرارداد پل و منطق مشترک');
+{
+  const { BRIDGE_CONTRACT, handleBridge } = await import(path.join(root, 'server/bot/bridge.js'));
+  ok(BRIDGE_CONTRACT.version === 1, 'قرارداد پل نسخه دارد');
+  ok(BRIDGE_CONTRACT.endpoints.length >= 7, 'همهٔ مسیرهای پل مستند شده‌اند');
+  ok(BRIDGE_CONTRACT.endpoints.find((e) => e.path === '/api/status')?.auth === false, 'مسیر /api/status عمومی است');
+
+  const doc = { members: {}, requests: {}, events: [], polls: [], quiz: [], counts: { sent: 5, received: 9 }, logs: [] };
+  const ctx = { ownerId: '1', adminIds: [] };
+  const req = (p, method = 'GET', body, key) => new Request(`https://x.dev${p}`, {
+    method,
+    headers: { ...(key ? { 'x-api-key': key } : {}), 'content-type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const deps = { doc, ctx, persist: async () => {}, send: async () => {}, panelKey: 'k' };
+
+  const status = await handleBridge(req('/api/status'), deps);
+  const statusJson = await status.json();
+  ok(status.status === 200 && statusJson.ok === true, 'پل: /api/status بدون کلید پاسخ می‌دهد');
+  ok(statusJson.sent === 5 && statusJson.received === 9, 'پل: شمارنده‌ها را برمی‌گرداند');
+
+  const blocked = await handleBridge(req('/api/state'), deps);
+  ok(blocked.status === 401, 'پل: /api/state بدون کلید 401 می‌دهد');
+  const allowed = await handleBridge(req('/api/state', 'GET', null, 'k'), deps);
+  ok(allowed.status === 200 && (await allowed.json()).ok, 'پل: /api/state با کلید داده می‌دهد');
+
+  const badSync = await handleBridge(req('/api/sync', 'POST', {}, 'k'), deps);
+  ok(badSync.status === 200, 'پل: همگام‌سازی خالی پذیرفته می‌شود');
+  const sync = await handleBridge(req('/api/sync', 'POST', { polls: [{ id: 'p', options: [] }] }, 'k'), deps);
+  ok(sync.status === 200 && doc.polls.length === 1, 'پل: همگام‌سازی نظرسنجی را مینویسد');
+
+  const badJson = await handleBridge(new Request('https://x.dev/api/sync', { method: 'POST', headers: { 'x-api-key': 'k' }, body: '{oops' }), deps);
+  ok(badJson.status === 400, 'پل: JSON نامعتبر 400 می‌دهد');
+}
+
+console.log('\n▶ سرور: مقاوم‌سازی وضعیت (normalizeDoc)');
+{
+  const { normalizeDoc, newBotDoc } = await import(path.join(root, 'server/bot/engine.js'));
+  const empty = normalizeDoc({});
+  ok(Array.isArray(empty.logs) && typeof empty.members === 'object', 'وضعیت خالی کامل می‌شود');
+  const broken = normalizeDoc({ members: null, logs: 'nope', counts: null, sessions: 5 });
+  ok(typeof broken.members === 'object' && Array.isArray(broken.logs) && broken.counts.received === 0, 'وضعیت خراب بدون خطا ترمیم می‌شود');
+  const fresh = newBotDoc();
+  ok(['members', 'requests', 'events', 'polls', 'quiz', 'scores', 'logs'].every((k) => k in fresh), 'وضعیت تازه ساختار ثابت دارد');
+  const shared = { events: [{ id: 'x' }] };
+  const n = normalizeDoc(shared);
+  n.events.push({ id: 'y' });
+  ok(shared.events.length === 2, 'normalizeDoc همان شیء را تغییر می‌دهد');
+}
+
+console.log('\n▶ سرور: پراکسی و ماسک توکن');
+{
+  const api = await import(path.join(root, 'server/lib/baleApi.js'));
+  ok(api.tokenLooksValid('123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw'), 'توکن معتبر شناخته می‌شود');
+  ok(!api.tokenLooksValid('123:abc'), 'توکن کوتاه رد می‌شود');
+  ok(api.normalizeToken('bot123456789:AAH') === '123456789:AAH', 'توکن با پیشوند bot تمیز می‌شود');
+  const masked = api.maskToken('123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw');
+  ok(!masked.includes('AAHdqTcv') && masked.includes('••••'), 'ماسک توکن نشت نمی‌دهد');
+  ok(api.keyboard([[{ text: 'a', cb: 'x' }]])?.inline_keyboard[0][0].callback_data === 'x', 'کیبورد از ردیف‌ها ساخته می‌شود');
+  ok(api.keyboard([]) === undefined, 'کیبورد خالی undefined است');
+  const chunks = api.chunkText('a'.repeat(9000), 4000);
+  ok(chunks.length === 3 && chunks.every((c) => c.length <= 4000), 'متن بلند به چند تکه شکسته می‌شود');
+  ok(api.chunkText('سلام').length === 1, 'متن کوتاه یک تکه می‌ماند');
+}
+
+console.log('\n▶ سرور: فایل‌های استقرار آماده‌اند');
+{
+  const must = ['Dockerfile', 'render.yaml', 'fly.toml', 'wrangler.toml', '.github/workflows/bot.yml', 'server/index.js', 'worker/index.js', 'tools/bot-actions.mjs'];
+  for (const f of must) ok(`فایل ${f} موجود است`, await access(path.join(root, f)).then(() => true).catch(() => false));
+  const wf = await readFile(path.join(root, '.github/workflows/bot.yml'), 'utf8');
+  ok(wf.includes('secrets.BOT_TOKEN') && wf.includes('secrets.OWNER_ID'), 'workflow از اسرار استفاده می‌کند');
+  ok(!/echo\s+\$\{\{\s*secrets\.BOT_TOKEN/.test(wf), 'workflow توکن را چاپ نمی‌کند');
+  ok(wf.includes("cron: '*/5 * * * *'"), 'workflow زمان‌بندی ۵ دقیقه دارد');
+  ok(wf.includes('timeout-minutes: 360'), 'workflow سقف ۶ ساعت را رعایت می‌کند');
+  const docker = await readFile(path.join(root, 'Dockerfile'), 'utf8');
+  ok(docker.includes('HEALTHCHECK'), 'Dockerfile سلامت‌سنجی دارد');
+  ok(/USER node/.test(docker), 'Dockerfile با کاربر غیر روت اجرا می‌شود');
 }
 
 /* ---------------------------------------------------------------- */

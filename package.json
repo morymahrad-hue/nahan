@@ -9,7 +9,13 @@
     "test": "node tools/test.mjs",
     "dev": "node tools/dev.mjs",
     "check": "node tools/check.mjs",
-    "serve": "node tools/serve.mjs"
+    "serve": "node tools/serve.mjs",
+    "server": "node server/index.js",
+    "server:test": "node server/test/run-e2e.mjs",
+    "fake:api": "node server/test/fakeBotApi.js",
+    "server:supervisor": "node server/test/supervisor-e2e.mjs",
+    "server:worker": "node server/test/worker-e2e.mjs",
+    "test:all": "node tools/test.mjs && node server/test/worker-e2e.mjs && node server/test/run-e2e.mjs && node server/test/supervisor-e2e.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
