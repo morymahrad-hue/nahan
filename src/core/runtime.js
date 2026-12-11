@@ -94,7 +94,7 @@ async function pump() {
           await sleep(400 * job.tries);
           queue.unshift(job);
         } else {
-          addLog('error', 'send', `ارسال به ${job.chatId} ناموفق: ${e.message}`);
+          addLog('error', 'send', `ارسال به ${job.chatId} ناموفق: ${e?.message || e || 'خطای نامشخص'}`);
           setRuntime({ errors: (getState().runtime.errors || 0) + 1 });
         }
       }
@@ -257,7 +257,7 @@ async function loop() {
         } catch (e) {
           console.error('handler error', e);
           setRuntime({ errors: (getState().runtime.errors || 0) + 1 });
-          addLog('error', 'handler', e.message);
+          addLog('error', 'handler', e?.message || String(e) || 'خطای نامشخص');
         }
       }
       setRuntime({ cursor: maxId });
