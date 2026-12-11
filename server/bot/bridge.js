@@ -132,6 +132,47 @@ export async function handleBridge(request, deps) {
     return json({ ok: true });
   }
 
+  /**
+   * /api/bale — server-side Bot API relay.
+   * The browser calls this; *the server* talks to Bale. This is what makes the
+   * panel work without routing the bot token through public CORS proxies.
+   * Auth: PANEL_KEY. The token itself is never returned in responses.
+   */
+  if (request.method === 'POST' && path === '/api/bale') {
+    const method = String(body.method || '').trim();
+    if (!/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(method)) return json({ ok: false, error: 'متد نامعتبر است' }, 400);
+    const params = body.params && typeof body.params === 'object' ? body.params : {};
+    const token = String(doc.settings?.botToken || ctx.token || '').trim();
+    if (!token) return json({ ok: false, error: 'توکن ربات روی سرور تنظیم نشده است (BOT_TOKEN).' }, 503);
+    if (method === 'getMe' || method === 'getUpdates') {
+      // these are handled by the running bot; expose safe info instead of
+      // double-consuming updates
+      if (method === 'getMe') {
+        try {
+          const r = await fetch(`${ctx.apiBase}${token}/getMe`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+          const data = await r.json();
+          if (!data.ok) return json({ ok: false, error: data.description || 'getMe ناموفق', code: 'bale' }, 400);
+          return json({ ok: true, result: data.result });
+        } catch (e) {
+          return json({ ok: false, error: 'ارتباط سرور با بله برقرار نشد: ' + e.message }, 502);
+        }
+      }
+      return json({ ok: false, error: 'getUpdates فقط در خود ربات اجرا می‌شود.' }, 400);
+    }
+    try {
+      const r = await fetch(`${ctx.apiBase}${token}/${method}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(params),
+      });
+      const text = await r.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = { ok: r.ok, raw: text.slice(0, 400) }; }
+      if (!data.ok) return json({ ok: false, error: data.description || 'پاسخ ناموفق از بله', code: 'bale' }, 400);
+      return json({ ok: true, result: data.result });
+    } catch (e) {
+      return json({ ok: false, error: 'ارتباط سرور با بله برقرار نشد: ' + e.message }, 502);
+    }
+  }
+
   if (request.method === 'POST' && path === '/api/sync') {
     if (body.settings) doc.settings = { ...doc.settings, ...body.settings };
     if (body.texts) doc.texts = { ...doc.texts, ...body.texts };

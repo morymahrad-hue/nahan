@@ -9,6 +9,22 @@
 
 import { BALE_API, PROXY_BASE, PLATFORMS } from '../config.js';
 import { enNum } from './util.js';
+import { loadBridgeConfig } from './bridge.js';
+
+/**
+ * Transport strategy (in order):
+ *   1. `relay`  — the always-on server (recommended): the server owns the token
+ *                 and talks to Bale. No public proxy, no CORS, token never in a
+ *                 third-party URL.
+ *   2. `direct` — only when Bale itself allows the origin (rare in browsers).
+ *   3. `proxy`  — last resort public CORS proxy; OFF by default because it
+ *                 leaks the token into a third-party query string.
+ *
+ * Why this matters: GitHub Pages cannot set CORS headers, and Bale's Bot API
+ * does not send Access-Control-Allow-Origin. Routing through random public
+ * proxies is both unreliable (the "many errors" users see) and unsafe.
+ */
+export const TRANSPORT = { RELAY: 'relay', DIRECT: 'direct', PROXY: 'proxy' };
 
 export class BaleError extends Error {
   constructor(message, code = 'api', payload = null) {
@@ -54,16 +70,51 @@ export function platformBase(platform) {
   return (PLATFORMS[platform] || PLATFORMS.bale).api;
 }
 
-export function createBaleClient({ token, proxy = true, timeout = 22000, base } = {}) {
+export function createBaleClient({ token, proxy = false, transport, timeout = 22000, base, relayKey } = {}) {
   const tkn = normalizeToken(token);
   const apiBase = base || BALE_API;
 
+  const bridgeCfg = loadBridgeConfig();
+  const relayUrl = String(bridgeCfg.url || '').trim().replace(/\/+$/, '');
+  const relaySecret = String(relayKey || bridgeCfg.key || '').trim();
+  const mode = transport || (relayUrl ? TRANSPORT.RELAY : proxy ? TRANSPORT.PROXY : TRANSPORT.DIRECT);
+
   function endpoint(method) {
     const url = `${apiBase}${tkn}/${method}`;
-    return proxy ? PROXY_BASE + encodeURIComponent(url) : url;
+    return mode === TRANSPORT.PROXY ? PROXY_BASE + encodeURIComponent(url) : url;
+  }
+
+  /** Talk to Bale through the deployed server (token stays on the server). */
+  async function callRelay(method, params, opts) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), opts.timeout || timeout);
+    try {
+      const res = await fetch(`${relayUrl}/api/bale`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(relaySecret ? { 'x-api-key': relaySecret } : {}) },
+        body: JSON.stringify({ method, params }),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: `پاسخ نامعتبر از سرور (${res.status})` }));
+      if (!data.ok) {
+        const code = res.status === 503 ? 'notoken' : res.status === 401 ? 'auth' : 'api';
+        throw new BaleError(data.error || 'پاسخ ناموفق از سرور', code, data);
+      }
+      return data.result;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new BaleError('سرور در زمان مقرر پاسخ نداد.', 'timeout');
+      if (e instanceof BaleError) throw e;
+      if (/Failed to fetch|NetworkError|load failed/i.test(e.message || '')) {
+        throw new BaleError('اتصال به سرور برقرار نشد. آدرس سرور و روشن‌بودن آن را بررسی کنید.', 'relay', e);
+      }
+      throw new BaleError(e.message || 'خطای نامشخص در تماس با سرور', 'network', e);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function call(method, params = {}, opts = {}) {
+    if (mode === TRANSPORT.RELAY) return callRelay(method, params, opts);
     if (!tkn) throw new BaleError('توکن ربات تنظیم نشده است.', 'no-token');
     // Send parameters both as JSON body and query string: plain-curl proxies
     // then forward GET-only and still deliver valid requests.
@@ -111,6 +162,7 @@ export function createBaleClient({ token, proxy = true, timeout = 22000, base } 
 
   const client = {
     token: tkn,
+    transport: mode,
     call,
     getMe: () => call('getMe'),
     getUpdates: (offset = 0, limit = 100, timeoutSec = 0) =>

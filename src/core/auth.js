@@ -8,8 +8,9 @@
  * browser (and optionally a password-protected encrypted backup).
  * ========================================================================== */
 
-import { getState, mutate, addLog } from './store.js';
+import { getState, mutate, addLog, save } from './store.js';
 import { createBaleClient, normalizeToken, tokenLooksValid, parseId, platformBase, BaleError } from './bale.js';
+import { loadBridgeConfig, bridge } from './bridge.js';
 import { normalizeId, isPositiveId } from './rbac.js';
 import { APP } from '../config.js';
 import { uid } from './util.js';
@@ -39,18 +40,78 @@ export function clearSession() {
   try { localStorage.removeItem(SESSION_KEY); } catch { /* noop */ }
 }
 
-/** Verify a token + owner id pair. Throws BaleError on failure. */
+/** Verify a token + owner id pair. Throws BaleError on failure.
+ *
+ * Two supported paths:
+ *   • server paired  → the server owns the token; identity is verified by
+ *                      calling getMe through /api/bale (no token in browser).
+ *   • no server      → direct call to the platform (works only if the origin is
+ *                      allowed; public proxies are opt-in for safety).
+ */
 export async function verifyCredentials({ token, ownerId, requireOwnerMatch = true }) {
   const tkn = normalizeToken(token);
   const oid = parseId(ownerId);
-  if (!tokenLooksValid(tkn)) throw new BaleError('ساختار توکن درست نیست. باید به شکل «1234567:AA...» باشد.', 'format');
   if (!isPositiveId(oid)) throw new BaleError('آیدی عددی مالک معتبر نیست. یک عدد چندرقمی بدون @ وارد کنید.', 'format');
 
+  const bridgeCfg = loadBridgeConfig();
+  // A saved server is only a fallback: an explicit token must always work,
+  // otherwise a stale/offline server URL breaks every login attempt.
+  const hasServer = Boolean(String(bridgeCfg.url || '').trim());
+
+  // --- path 1: browser -> platform directly (works when CORS allows) ---
+  if (tokenLooksValid(tkn)) {
+    try {
+      const client = createBaleClient({ token: tkn, transport: 'direct', base: platformBase(getState().settings.platform || 'bale') });
+      const me = await client.getMe();
+      if (!me?.is_bot) throw new BaleError('این توکن مربوط به یک ربات معتبر نیست.', 'notbot');
+      return { me, token: tkn, ownerId: oid, viaServer: false };
+    } catch (e) {
+      // CORS/network failure is expected in a browser — fall through to relay
+      if (!hasServer || e.code === 'notbot' || e.code === 'format') throw e;
+    }
+  }
+
+  // --- path 2: verified by the deployed server (recommended) ---
+  if (hasServer) {
+    const client = createBaleClient({ token: tkn });
+    try {
+      const me = await client.getMe();
+      if (!me?.is_bot) throw new BaleError('این توکن مربوط به یک ربات معتبر نیست.', 'notbot');
+      return { me, token: tkn, ownerId: oid, viaServer: true };
+    } catch (e) {
+      if (e.code === 'relay' || e.code === 'timeout' || e.code === 'auth') {
+        throw new BaleError('سرور ذخیره‌شده پاسخ نمی‌دهد. «اتصال به سرور» را بررسی کنید یا با توکن وارد شوید.', 'server', e);
+      }
+      throw e;
+    }
+  }
+
+  if (!tokenLooksValid(tkn)) throw new BaleError('ساختار توکن درست نیست. باید به شکل «1234567:AA...» باشد.', 'format');
   const client = createBaleClient({ token: tkn, base: platformBase(getState().settings.platform || 'bale') });
   const me = await client.getMe();
   if (!me?.is_bot) throw new BaleError('این توکن مربوط به یک ربات معتبر نیست.', 'notbot');
+  return { me, token: tkn, ownerId: oid, viaServer: false };
+}
 
-  return { me, token: tkn, ownerId: oid };
+/** Verify a phone-less server pairing: URL + PANEL_KEY, no bot token needed. */
+export async function verifyServerPairing({ url, key }) {
+  const cleanUrl = String(url || '').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//.test(cleanUrl)) throw new BaleError('آدرس سرور باید با http(s) شروع شود.', 'format');
+  const { bridge } = await import('./bridge.js');
+  try {
+    const health = await bridge.health({ url: cleanUrl, key });
+    if (!health || health.ok !== true) {
+      throw new BaleError(health?.status === 'misconfigured'
+        ? 'سرور روشن است ولی توکن ربات روی آن تنظیم نشده (BOT_TOKEN).'
+        : 'سرور پاسخ سالم نداد.', 'server');
+    }
+    const me = await bridge.bale({ url: cleanUrl, key }, 'getMe', {});
+    if (!me?.is_bot) throw new BaleError('سرور متصل است ولی ربات معتبر نیست.', 'notbot');
+    return { me, url: cleanUrl, ok: true };
+  } catch (e) {
+    if (e instanceof BaleError) throw e;
+    throw new BaleError(e.message, 'server', e);
+  }
 }
 
 /** Demo mode: explore the panel locally without any real bot. */
@@ -73,9 +134,14 @@ export async function signInDemo({ ownerId = '1000000001', name = 'مالک نم
  * Complete sign-in: verify credentials, register/refresh the owner record,
  * persist secrets, and open a session.
  */
-export async function signIn({ token, ownerId, remember = true }) {
+export async function signIn({ token, ownerId, remember = true, viaServer = null }) {
+  const verified = viaServer
+    ? { me: viaServer.me, token: String(token || ''), ownerId: String(ownerId || getState().secrets.ownerId || '1'), viaServer: true }
+    : await verifyCredentials({ token, ownerId });
+  const { me, token: tkn, ownerId: oid } = verified;
   const state = getState();
-  const { me, token: tkn, ownerId: oid } = await verifyCredentials({ token, ownerId });
+  if (verified.viaServer) state.settings.serverMode = true;
+  else delete state.settings.serverMode;
 
   // The owner must be matched to an existing member or created as owner
   let ownerMember = state.members.find((m) => normalizeId(m.id) === oid);
@@ -118,6 +184,10 @@ export async function signIn({ token, ownerId, remember = true }) {
       ownerMember.status = 'active';
     }
   }, 'login');
+
+  // Flush immediately: the gate unmounts right after this, and a debounced
+  // save could otherwise be lost on reload/refresh.
+  save(true);
 
   const sess = writeSession({
     ok: true,

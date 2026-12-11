@@ -233,9 +233,10 @@ console.log('\n▶ Real sign-in (mock Bale API)');
   w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
   Object.defineProperty(w, 'crypto', { value: globalThis.crypto, configurable: true });
   w.scrollTo = () => {};
-  let calls = 0;
+  let calls = 0; let lastUrl = '';
   w.fetch = async (url) => {
     calls++;
+    lastUrl = String(url);
     const decoded = decodeURIComponent(String(url));
     if (decoded.includes('getMe')) {
       return new Response(JSON.stringify({ ok: true, result: { id: 999, is_bot: true, first_name: 'ربات آزمایشی', username: 'fam_test_bot' } }), { headers: { 'content-type': 'application/json' } });
@@ -247,15 +248,21 @@ console.log('\n▶ Real sign-in (mock Bale API)');
   await new Promise((r) => setTimeout(r, 500));
   const doc2 = w.document;
   ok(Boolean(doc2.querySelector('.gate')), 'صفحهٔ ورود نمایش داده شد');
+  const modeToken = [...doc2.querySelectorAll('.gate button')].find((b) => b.textContent.includes('ورود با توکن'));
+  ok(Boolean(modeToken), 'انتخاب حالت «ورود با توکن» موجود است');
+  modeToken.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
   const inputs = doc2.querySelectorAll('.gate input');
   const tokenIn = inputs[0]; const ownerIn = inputs[1];
   tokenIn.value = '7000000001:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw';
   ownerIn.value = '7000000001';
-  const loginBtn = [...doc2.querySelectorAll('.gate button')].find((b) => b.textContent.includes('اتصال'));
+  const loginBtn = [...doc2.querySelectorAll('.gate button')].find((b) => b.textContent.includes('اتصال و ورود'));
   ok(Boolean(loginBtn), 'دکمهٔ ورود موجود است');
   loginBtn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 1200));
-  ok(calls > 0, 'درخواست getMe به بله ارسال شد درخواست=' + calls);
+  // sign-in does a live getMe + writes members/session; give it room
+  for (let i = 0; i < 30 && !w.document.querySelector('.app'); i++) await new Promise((r) => setTimeout(r, 100));
+  ok(calls > 0, 'درخواست getMe به بله ارسال شد (بدون پراکسی ثالث) درخواست=' + calls);
+  ok(!/allorigins|corsproxy|proxy\?/.test(String(lastUrl || '')), 'توکن به پراکسی عمومی ارسال نشد', String(lastUrl).slice(0, 80));
   ok(Boolean(doc2.querySelector('.app')), 'پس از ورود موفق، پنل باز شد');
   const st = JSON.parse(w.localStorage.getItem('moradpour_family_bot_v1') || '{}');
   ok(st?.secrets?.botToken?.startsWith('7000000001'), 'توکن در ذخیره‌سازی ثبت شد');
@@ -477,7 +484,24 @@ console.log('\n▶ سرور: فایل‌های استقرار آماده‌ان�
   ok(/USER node/.test(docker), 'Dockerfile با کاربر غیر روت اجرا می‌شود');
 }
 
+
+console.log('\n▶ رلهٔ سرور: توکن در مرورگر نمی‌ماند و پراکسی ثالث پیش‌فرض نیست');
+{
+  const baleSrc = await readFile(path.join(root, 'src/core/bale.js'), 'utf8');
+  ok(/proxy\s*=\s*false/.test(baleSrc), 'پراکسی ثالث به‌صورت پیش‌فرض خاموش است');
+  ok(baleSrc.includes('TRANSPORT') && baleSrc.includes('RELAY'), 'حالت رله تعریف شده است');
+  ok(baleSrc.includes('/api/bale'), 'کلاینت مرورگر به رلهٔ سرور وصل می‌شود');
+  ok(!/allorigins[^\n]*\+\s*tkn/.test(baleSrc), 'توکن مستقیم در آدرس پراکسی عمومی قرار نمی‌گیرد');
+  const srv = await readFile(path.join(root, 'server/index.js'), 'utf8');
+  ok(srv.includes("path === '/bale'"), 'سرور مسیر /api/bale را دارد');
+  ok(srv.includes("method === 'getUpdates'"), 'سرور getUpdates را رد می‌کند');
+  const gateSrc = await readFile(path.join(root, 'src/panel/views/gate.js'), 'utf8');
+  ok(gateSrc.includes('verifyServerPairing'), 'دروازهٔ ورود اتصال به سرور را پشتیبانی می‌کند');
+  ok(!/form\s*=\s*\{[^}]*mode:\s*'token'/.test(gateSrc), 'حالت پیش‌فرض ورود «اتصال به سرور» است');
+}
+
 /* ---------------------------------------------------------------- */
 console.log(`\n${passes + failures >= 0 ? '' : ''}`);
+
 console.log(`\n${failures === 0 ? '✅' : '❌'} ${passes} passed, ${failures} failed\n`);
 process.exit(failures ? 1 : 0);

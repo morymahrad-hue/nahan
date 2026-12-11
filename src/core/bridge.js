@@ -61,6 +61,11 @@ export const bridge = {
   approve: (cfg, id) => req(cfg, '/api/approve', { method: 'POST', body: { id } }),
   reject: (cfg, id) => req(cfg, '/api/reject', { method: 'POST', body: { id } }),
   sync: (cfg, payload) => req(cfg, '/api/sync', { method: 'POST', body: payload }),
+  /** Server-side Bot API relay: the server holds the token, the browser does not. */
+  bale: async (cfg, method, params = {}) => {
+    const data = await req(cfg, '/api/bale', { method: 'POST', body: { method, params } });
+    return data.result;
+  },
 };
 
 /** Error message in plain Persian, safe to show in a toast. */
