@@ -36,7 +36,9 @@ function setRuntime(patch) {
 
 export function buildClientFor(s = getState()) {
   const token = normalizeToken(s.secrets.botToken);
-  if (!token) return null;
+  // In server mode the browser has no token on purpose: createBaleClient
+  // switches to the relay transport and the server supplies the credentials.
+  if (!token && !s.settings?.serverMode) return null;
   const platform = s.settings.platform || 'bale';
   return createBaleClient({ token, base: platformBase(platform) });
 }
@@ -47,9 +49,24 @@ export function setClientToken(token) {
   return client;
 }
 
+/**
+ * Server mode: the token lives on the deployed server, the browser never sees
+ * it. Calls are relayed, so a client with an empty token is valid.
+ */
+export function isServerMode() {
+  const s = getState();
+  if (!s.settings?.serverMode) return false;
+  const token = normalizeToken(s.secrets.botToken);
+  return !token;
+}
+
 export function ensureClient() {
   const token = normalizeToken(getState().secrets.botToken);
-  if (!token) return null;
+  if (!token) {
+    if (!isServerMode()) return null;
+    if (!client || client.token !== '') client = buildClientFor();
+    return client;
+  }
   if (!client || client.token !== token) client = buildClientFor();
   return client;
 }
@@ -143,6 +160,17 @@ export async function start({ silent = false } = {}) {
     if (!silent) emit('runtime:need-token');
     return false;
   }
+  if (isServerMode()) {
+    // The bot polls on the server; the panel only sends through the relay.
+    running = true;
+    stopRequested = false;
+    lastStatus = 'server';
+    setRuntime({ online: true, startedAt: getState().runtime.startedAt || Date.now(), lastError: '', remote: true });
+    addLog('info', 'runtime', 'موتور ربات روی سرور اجرا می‌شود — پنل فقط پیام می‌فرستد');
+    emit('runtime:status', { running: true, status: 'server' });
+    await verifyToken();
+    return true;
+  }
   if (running) return true;
   running = true;
   stopRequested = false;
@@ -189,6 +217,7 @@ async function verifyToken() {
 
 async function loop() {
   if (stopRequested) return;
+  if (isServerMode()) return;
   if (inflight) { scheduleNext(300); return; }
   inflight = true;
   const startedAt = Date.now();

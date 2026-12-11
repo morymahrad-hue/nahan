@@ -480,6 +480,9 @@ function healthPayload() {
     duplicates: stats.duplicates || 0,
     lastError: stats.lastError || null,
     tokenMasked: maskToken(TOKEN || String(docCache?.settings?.botToken || '')),
+    // The owner id is not a secret; the panel needs it to build the owner
+    // account when signing in through the server (no token in the browser).
+    ownerId: OWNER_ID || String(docCache?.secrets?.ownerId || ''),
     time: new Date().toISOString(),
   };
 }

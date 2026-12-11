@@ -107,7 +107,7 @@ export async function verifyServerPairing({ url, key }) {
     }
     const me = await bridge.bale({ url: cleanUrl, key }, 'getMe', {});
     if (!me?.is_bot) throw new BaleError('سرور متصل است ولی ربات معتبر نیست.', 'notbot');
-    return { me, url: cleanUrl, ok: true };
+    return { me, url: cleanUrl, ok: true, ownerId: String(health.ownerId || '').trim() };
   } catch (e) {
     if (e instanceof BaleError) throw e;
     throw new BaleError(e.message, 'server', e);

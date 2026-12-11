@@ -497,6 +497,11 @@ console.log('\n▶ رلهٔ سرور: توکن در مرورگر نمی‌مان
   ok(srv.includes("method === 'getUpdates'"), 'سرور getUpdates را رد می‌کند');
   const gateSrc = await readFile(path.join(root, 'src/panel/views/gate.js'), 'utf8');
   ok(gateSrc.includes('verifyServerPairing'), 'دروازهٔ ورود اتصال به سرور را پشتیبانی می‌کند');
+  const rtSrc = await readFile(path.join(root, 'src/core/runtime.js'), 'utf8');
+  ok(/isServerMode\(\)/.test(rtSrc), 'موتور حالت سرور را می‌شناسد');
+  ok(rtSrc.includes('if (isServerMode()) return;'), 'در حالت سرور مرورگر getUpdates نمی‌زند');
+  ok(/!token && !s\.settings\?\.serverMode/.test(rtSrc), 'کلاینت بدون توکن در حالت سرور ساخته می‌شود');
+  ok(srv.includes('ownerId:'), 'سرور آیدی مالک را برای پنل برمی‌گرداند');
   ok(!/form\s*=\s*\{[^}]*mode:\s*'token'/.test(gateSrc), 'حالت پیش‌فرض ورود «اتصال به سرور» است');
 }
 

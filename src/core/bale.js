@@ -114,7 +114,12 @@ export function createBaleClient({ token, proxy = false, transport, timeout = 22
   }
 
   async function call(method, params = {}, opts = {}) {
-    if (mode === TRANSPORT.RELAY) return callRelay(method, params, opts);
+    if (mode === TRANSPORT.RELAY) {
+      if (method === 'getUpdates') {
+        throw new BaleError('دریافت پیام‌ها روی سرور انجام می‌شود، نه در مرورگر.', 'server-owned');
+      }
+      return callRelay(method, params, opts);
+    }
     if (!tkn) throw new BaleError('توکن ربات تنظیم نشده است.', 'no-token');
     // Send parameters both as JSON body and query string: plain-curl proxies
     // then forward GET-only and still deliver valid requests.
