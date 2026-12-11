@@ -21,13 +21,11 @@ name: bot-always-on
 on:
   workflow_dispatch:
   schedule:
+    # cron در GitHub همیشه با UTC است و حداقل هر ۵ دقیقه یک بار اجرا می‌شود.
+    # هر جاب ۶ ساعت عمر دارد، پس نوبت بعدی همیشه زودتر می‌رسد و ربات قطع نمی‌شود.
     - cron: '*/5 * * * *'
   push:
     branches: [main]
-    paths:
-      - 'server/**'
-      - 'tools/bot-actions.mjs'
-      - '.github/workflows/bot.yml'
 
 concurrency:
   group: moradpour-bot
