@@ -5,9 +5,9 @@
 import { mutate, addLog } from '../core/store.js';
 import { canApprove, canManage, normalizeId } from '../core/rbac.js';
 import { toBaleKeyboard } from '../core/bale.js';
-import { faNum, jalaliDateString, template, uid, pick, shuffle, truncate, monthName, nextOccurrenceDays } from '../core/util.js';
+import { faNum, jalaliDateString, template, uid, pick, truncate, monthName, nextOccurrenceDays } from '../core/util.js';
 import { MEDALS, APP } from '../config.js';
-import { mainMenuText, mainMenuInline, mainMenuRows, MENU_ITEMS, backKeyboard } from './menu.js';
+import { mainMenuText, mainMenuInline, backKeyboard } from './menu.js';
 import { handleRegCallback, approveRequest, rejectRequest } from './auth.js';
 import * as games from './games.js';
 

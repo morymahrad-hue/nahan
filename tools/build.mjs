@@ -41,6 +41,14 @@ for (const f of ['manifest.webmanifest', 'sw.js', 'favicon.svg', 'robots.txt']) 
 // ---- 404 fallback for SPA deep links on GH Pages ----
 await copyFile(path.join(dist, 'index.html'), path.join(dist, '404.html'));
 
+// ---- stamp the SW cache with the build hash so clients refresh ----
+{
+  const p = path.join(dist, 'sw.js');
+  const sw = await readFile(p, 'utf8');
+  const stamp = Date.now().toString(36);
+  await writeFile(p, sw.replace(/moradpour-v[\w.]+/g, `moradpour-${stamp}`));
+}
+
 // ---- version stamp ----
 await writeFile(path.join(dist, 'version.json'), JSON.stringify({ builtAt: new Date().toISOString(), bytes: result.metafile ? 0 : 0 }, null, 2));
 

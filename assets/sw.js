@@ -1,5 +1,6 @@
 /* Service worker — offline shell + network-first for app.js */
-const CACHE = 'moradpour-v1';
+const VERSION = 'moradpour-v1.1.0';
+const CACHE = VERSION;
 const CORE = ['./', './index.html', './app.js', './favicon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
@@ -17,8 +18,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Never cache Bale API / proxy traffic — always live.
-  if (!url.origin.startsWith(self.location.origin)) return;
+  // Never cache cross-origin (Bale API / proxy) traffic — always live.
+  if (url.origin !== self.location.origin) return;
 
   // Network-first for app shell so updates land immediately.
   event.respondWith(

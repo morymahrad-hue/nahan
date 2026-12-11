@@ -7,7 +7,7 @@ import { getState, mutate, addLog } from '../../core/store.js';
 import { ctx, navigate } from '../context.js';
 import { normalizeToken, maskToken, tokenLooksValid, createBaleClient, gatherDiagnostics, platformBase } from '../../core/bale.js';
 import { isRunning, start as startRuntime, stop as stopRuntime, ensureClient, sendDirect } from '../../core/runtime.js';
-import { field, card, toast, toastSuccess, toastError, statusPill, codeBlock, pageHead, confirmDialog, empty, select } from '../ui.js';
+import { field, card, toast, toastSuccess, toastError, pageHead, empty, select } from '../ui.js';
 import { isPositiveId } from '../../core/rbac.js';
 import { PLATFORMS } from '../../config.js';
 import { enNum } from '../../core/util.js';
@@ -26,6 +26,7 @@ export function botView() {
   wrap.appendChild(credentialsCard(s));
   wrap.appendChild(h('div.grid.g2', [diagnosticsCard(s), liveSendCard()]));
   wrap.appendChild(engineLogCard(s));
+  wrap.appendChild(botPreviewCard(s));
   return wrap;
 }
 
@@ -160,6 +161,32 @@ function saveCreds(token, ownerId) {
   ensureClient();
   toastSuccess('کلیدها ذخیره شد. موتور را روشن کنید تا ربات فعال شود.');
   ctx.refresh && ctx.refresh();
+}
+
+function botPreviewCard(s) {
+  const c = card({ title: 'پیش‌نمایش گفتگوی ربات', iconName: 'smartphone', action: h('span.pill.sm', 'منوی واقعی') });
+  const box = h('div.chat-box', { style: { height: '340px' } });
+  const body = h('div.chat.grow');
+  body.appendChild(h('div.bubble.them', `🌿 ${s.settings.botName}\nصبح بخیر، سارا عزیز 🌱\nاز منوی زیر انتخاب کنید:`));
+  const rows = [
+    ['🎉 مناسبت‌ها', '👪 اعضای خانواده'],
+    ['🎮 بازی‌ها', '🖼 گالری'],
+    ['💬 دفترچه پیام'],
+    ['💡 پیشنهاد و ایده', '🎲 جایزه خانواده'],
+    ['🗳 نظرسنجی', '🌳 شجره‌نامه'],
+    ['🆘 راهنما', '⚙️ تنظیمات من'],
+  ];
+  const kb = h('div', { style: { display: 'grid', gap: '5px', marginTop: '2px' } });
+  for (const row of rows) {
+    const r = h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${row.length}, 1fr)`, gap: '5px' } });
+    for (const label of row) r.appendChild(h('div', { style: { background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '8px', padding: '6px 4px', textAlign: 'center', fontSize: '10.5px', fontWeight: 600 } }, label));
+    kb.appendChild(r);
+  }
+  body.appendChild(kb);
+  box.appendChild(body);
+  c.appendChild(box);
+  c.appendChild(h('div.hint.mt8', 'این همان منویی است که اعضای تأییدشده می‌بینند. برای تغییر دکمه‌ها به «منوی ربات» بروید.'));
+  return c;
 }
 
 function diagnosticsCard(s) {

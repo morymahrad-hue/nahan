@@ -3,7 +3,7 @@
  * ========================================================================== */
 import { h, faNum } from '../../core/util.js';
 import { icon } from '../icons.js';
-import { pageHead, card, sectionTitle, codeBlock } from '../ui.js';
+import { pageHead, card, sectionTitle } from '../ui.js';
 import { APP } from '../../config.js';
 
 const SECTIONS = [

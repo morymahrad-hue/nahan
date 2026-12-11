@@ -5,11 +5,11 @@ import { h } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate } from '../../core/store.js';
 import { signIn, signInDemo } from '../../core/auth.js';
-import { verifyCredentials } from '../../core/auth.js';
-import { toastError, toast } from '../ui.js';
+
+import { toast } from '../ui.js';
 import { enNum } from '../../core/util.js';
 import { isPositiveId } from '../../core/rbac.js';
-import { APP } from '../../config.js';
+
 
 let step = 'creds';
 let busy = false;

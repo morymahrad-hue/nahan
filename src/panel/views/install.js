@@ -4,8 +4,8 @@
 import { h, faNum } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState } from '../../core/store.js';
-import { ctx } from '../context.js';
-import { pageHead, card, codeBlock, copyButton, toastSuccess, sectionTitle } from '../ui.js';
+
+import { pageHead, card, copyButton, toastSuccess, sectionTitle } from '../ui.js';
 import { APP } from '../../config.js';
 
 export function installView() {
@@ -40,6 +40,7 @@ export function installView() {
   });
   wrap.appendChild(steps);
 
+  wrap.appendChild(inviteCard());
   wrap.appendChild(h('div.grid.g2', [
     alwaysOnCard(),
     limitsCard(),
@@ -51,6 +52,25 @@ export function installView() {
   wf.appendChild(h('div.code', [copyButton(WORKFLOW), WORKFLOW]));
   wrap.appendChild(wf);
   return wrap;
+}
+
+function inviteCard() {
+  const s = getState();
+  const uname = s.settings.botUsername || '<bot_username>';
+  const pf = s.settings.platform === 'telegram' ? 'https://t.me/' : 'https://ble.ir/';
+  const link = pf + uname;
+  const familyName = 'خانوادهٔ مرادپور';
+  const text = `🌿 سلام!\nبه ${familyName} خوش آمدی.\nبرای عضویت در ربات خانواده، این لینک را باز کن:\n${link}\n\nپس از شروع گفتگو، منتظر تأیید ادمین‌ها بمان. ✅`;
+  const c = card({ title: 'دعوت از اعضای خانواده', iconName: 'heart' });
+  c.appendChild(h('p.small.muted', 'این متن دعوت را کپی و در گروه خانوادگی بفرستید. هر کسی که لینک را باز کند، بلافاصله وارد فرایند احراز هویت می‌شود.'));
+  c.appendChild(h('div.code', [copyButton(text, 'کپی دعوت'), text]));
+  c.appendChild(h('div.row.gap8.mt12', [
+    h('span.pill.bale', uname === '<bot_username>' ? 'نام کاربری ربات ثبت نشده' : '@' + uname),
+    h('div.grow'),
+    h('button.btn.btn-sm.btn-soft', { onclick: () => copyText(link, 'لینک ربات کپی شد') }, [icon('link', 14), 'کپی لینک']),
+    h('button.btn.btn-sm.btn-ghost', { onclick: () => window.open(link.startsWith('http') ? link : '#', '_blank') }, [icon('globe', 14), 'بازکردن']),
+  ]));
+  return c;
 }
 
 function alwaysOnCard() {

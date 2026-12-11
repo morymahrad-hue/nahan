@@ -1,10 +1,10 @@
 /* ============================================================================
  * App shell — sidebar, top bar, routing bar, theme, live status
  * ========================================================================== */
-import { h, clear, faNum, jalaliDateString } from '../core/util.js';
+import { h, faNum } from '../core/util.js';
 import { icon } from './icons.js';
 import { ctx, navigate } from './context.js';
-import { getState, on } from '../core/store.js';
+import { getState } from '../core/store.js';
 import { isRunning, start as startRuntime, stop as stopRuntime } from '../core/runtime.js';
 import { maskToken, normalizeToken } from '../core/bale.js';
 import { toast, toastSuccess } from './ui.js';

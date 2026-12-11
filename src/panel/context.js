@@ -1,7 +1,7 @@
 /* ============================================================================
  * Shared panel context: route management, state access, navigation
  * ========================================================================== */
-import { getState, on, emit, mutate } from '../core/store.js';
+import { getState, emit } from '../core/store.js';
 import { createBaleClient, normalizeToken } from '../core/bale.js';
 import { enNum, faNum, uid } from '../core/util.js';
 

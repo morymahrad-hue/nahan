@@ -1,17 +1,17 @@
 /* ============================================================================
  * App entry — boot, auth gate, shell and router
  * ========================================================================== */
-import { getState, loadState, on, emit } from './core/store.js';
+import { getState, loadState, on } from './core/store.js';
 import { bootRuntime, start as startRuntime, isRunning } from './core/runtime.js';
 import { resumeSession, readSession } from './core/auth.js';
 import { normalizeToken } from './core/bale.js';
-import { h, clear, faNum } from './core/util.js';
+import { h, clear } from './core/util.js';
 import { CSS } from './panel/css.js';
-import { icon } from './panel/icons.js';
-import { bindRenderer, registerRoute, navigate, parseHash, ctx, isAdmin } from './panel/context.js';
-import { buildSidebar, buildTopbar, toggleTheme, openSidebar } from './panel/shell.js';
+
+import { registerRoute, navigate, parseHash, ctx } from './panel/context.js';
+import { buildSidebar, buildTopbar } from './panel/shell.js';
 import { renderGate } from './panel/views/gate.js';
-import { toast, toastSuccess, toastError } from './panel/ui.js';
+import { toastSuccess } from './panel/ui.js';
 
 import { dashboardView } from './panel/views/dashboard.js';
 import { botView } from './panel/views/bot.js';

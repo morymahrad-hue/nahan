@@ -1,12 +1,12 @@
 /* ============================================================================
  * Dashboard — command center
  * ========================================================================== */
-import { h, faNum, jalaliDateString, timeAgo, monthName, nextOccurrenceDays, truncate, initials } from '../../core/util.js';
+import { h, faNum, jalaliDateString, timeAgo, monthName, nextOccurrenceDays, truncate } from '../../core/util.js';
 import { icon } from '../icons.js';
-import { getState, mutate } from '../../core/store.js';
+import { getState } from '../../core/store.js';
 import { ctx, navigate } from '../context.js';
-import { isRunning, start as startRuntime } from '../../core/runtime.js';
-import { statCard, card, sectionTitle, avatar, statusPill, empty, toastSuccess, toast } from '../ui.js';
+import { isRunning } from '../../core/runtime.js';
+import { statCard, card, avatar, empty } from '../ui.js';
 import { leaderboard } from '../../core/points.js';
 import { normalizeToken } from '../../core/bale.js';
 

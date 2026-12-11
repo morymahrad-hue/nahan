@@ -1,7 +1,7 @@
 /* ============================================================================
  * UI kit — toasts, modals, confirm, forms, selects, tabs and shared bits
  * ========================================================================== */
-import { h, clear, faNum, esc, initials, uid, clamp } from '../core/util.js';
+import { h, faNum, esc, initials, uid, clamp } from '../core/util.js';
 import { icon } from './icons.js';
 
 /* -------------------------------- Toasts --------------------------------- */

@@ -1,14 +1,11 @@
 /* ============================================================================
  * Configuration views: settings, texts, menu, admins, permissions
  * ========================================================================== */
-import { h, faNum, timeAgo, jalaliDateString, uid } from '../../core/util.js';
+import { h, faNum } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate, addLog, resetState } from '../../core/store.js';
-import { ctx, navigate, isOwner } from '../context.js';
-import {
-  pageHead, card, empty, field, textInput, textarea, select, toast, toastSuccess, confirmDialog,
-  sectionTitle, avatar, tabs, switchControl, modal, iconButton, statusPill, promptDialog, kvList,
-} from '../ui.js';
+import { ctx, navigate } from '../context.js';
+import { pageHead, card, empty, field, textInput, textarea, select, toast, toastSuccess, confirmDialog, avatar, switchControl, modal } from '../ui.js';
 import { CAPABILITIES, ROLE_LABELS, APP } from '../../config.js';
 import { isPositiveId, normalizeId } from '../../core/rbac.js';
 import { enNum } from '../../core/util.js';

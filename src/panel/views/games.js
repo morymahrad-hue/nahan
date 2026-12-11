@@ -1,15 +1,12 @@
 /* ============================================================================
  * Games — quiz bank, leaderboard, awards, memory + riddles config
  * ========================================================================== */
-import { h, faNum, timeAgo, truncate, uid, pick, shuffle } from '../../core/util.js';
+import { h, faNum, timeAgo, truncate, uid } from '../../core/util.js';
 import { icon } from '../icons.js';
-import { getState, mutate, addLog } from '../../core/store.js';
+import { getState, mutate } from '../../core/store.js';
 import { ctx } from '../context.js';
-import {
-  pageHead, card, empty, modal, field, textInput, textarea, toast, toastSuccess, confirmDialog,
-  dataTable, avatar, sectionTitle, tabs, iconButton, select, switchControl,
-} from '../ui.js';
-import { MEDALS } from '../../config.js';
+import { pageHead, card, empty, modal, field, textInput, textarea, toast, toastSuccess, confirmDialog, dataTable, avatar, tabs, iconButton, select } from '../ui.js';
+
 import { leaderboard, levelFor } from '../../core/points.js';
 
 let tab = 'quiz';

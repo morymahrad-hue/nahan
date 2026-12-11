@@ -1,11 +1,11 @@
 /* ============================================================================
  * Messages — private 1:1 chat with a member (talks to Bale via runtime)
  * ========================================================================== */
-import { h, faNum, clock, timeAgo, truncate } from '../../core/util.js';
+import { h, faNum, clock, truncate } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate } from '../../core/store.js';
 import { ctx } from '../context.js';
-import { pageHead, card, avatar, empty, toast, toastError, toastSuccess, modal, field, textInput } from '../ui.js';
+import { pageHead, card, avatar, empty, toast, toastError, modal, field, textInput } from '../ui.js';
 import { sendDirect } from '../../core/runtime.js';
 import { normalizeId } from '../../core/rbac.js';
 

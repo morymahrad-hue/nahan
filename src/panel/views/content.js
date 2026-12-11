@@ -1,14 +1,11 @@
 /* ============================================================================
  * Content views: gallery, guestbook, suggestions, notifications
  * ========================================================================== */
-import { h, faNum, timeAgo, truncate, uid, jalaliMonthDay, monthName, nextOccurrenceDays } from '../../core/util.js';
+import { h, faNum, timeAgo, uid } from '../../core/util.js';
 import { icon } from '../icons.js';
-import { getState, mutate, addLog } from '../../core/store.js';
+import { getState, mutate } from '../../core/store.js';
 import { ctx } from '../context.js';
-import {
-  pageHead, card, empty, modal, field, textInput, textarea, select, toast, toastSuccess, confirmDialog,
-  sectionTitle, tabs, avatar, statusPill, switchControl,
-} from '../ui.js';
+import { pageHead, card, empty, modal, field, textInput, textarea, toast, toastSuccess, confirmDialog, avatar, statusPill, switchControl } from '../ui.js';
 
 /* ------------------------------- Gallery --------------------------------- */
 export function galleryView() {

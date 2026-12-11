@@ -5,7 +5,7 @@ import { h, faNum, timeAgo, truncate, toJalali } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate, addLog } from '../../core/store.js';
 import { ctx } from '../context.js';
-import { pageHead, card, empty, field, textarea, select, toast, toastSuccess, toastError, confirmDialog, sectionTitle, avatar, modal } from '../ui.js';
+import { pageHead, card, empty, field, textarea, select, toast, toastSuccess, confirmDialog, sectionTitle, modal } from '../ui.js';
 import { sendDirect } from '../../core/runtime.js';
 import { normalizeId } from '../../core/rbac.js';
 

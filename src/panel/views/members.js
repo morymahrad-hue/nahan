@@ -1,15 +1,11 @@
 /* ============================================================================
  * Members — full CRUD, roles, statuses, profiles
  * ========================================================================== */
-import { h, faNum, timeAgo, jalaliDateString, enNum, initials, uid } from '../../core/util.js';
+import { h, faNum, timeAgo, jalaliDateString, enNum } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate, addLog } from '../../core/store.js';
-import { ctx, navigate, isAdmin } from '../context.js';
-import {
-  pageHead, card, dataTable, avatar, statusPill, empty, modal, field, textInput, select,
-  textarea, confirmDialog, toast, toastSuccess, toastError, sectionTitle, download, iconButton, searchInput,
-  kvList, tabs,
-} from '../ui.js';
+import { ctx, navigate } from '../context.js';
+import { pageHead, card, dataTable, avatar, statusPill, modal, field, textInput, select, textarea, confirmDialog, toast, toastSuccess, sectionTitle, download, iconButton, searchInput, kvList } from '../ui.js';
 import { RELATION_OPTIONS, ROLE_LABELS, STATUS_LABELS, MEDALS } from '../../config.js';
 import { isPositiveId } from '../../core/rbac.js';
 

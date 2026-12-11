@@ -294,6 +294,41 @@ console.log('\n▶ Demo mode');
   }
 }
 
+
+console.log('\n▶ Module exports (every export resolves)');
+{
+  let missing = 0;
+  const fs = await import('node:fs/promises');
+  async function walk(dir) {
+    const out = [];
+    for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) out.push(...(await walk(p)));
+      else if (e.name.endsWith('.js')) out.push(p);
+    }
+    return out;
+  }
+  const files = await walk(path.join(root, 'src'));
+  const srcs = new Map();
+  for (const f of files) srcs.set(f, await fs.readFile(f, 'utf8'));
+  for (const [file, src] of srcs) {
+    const re = /import\s*\{([^}]+)\}\s*from\s*['"]([^'"]+)['"]/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const names = m[1].split(',').map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean);
+      const target = path.resolve(path.dirname(file), m[2]);
+      const targetSrc = srcs.get(target);
+      if (!targetSrc) continue; // external
+      for (const n of names) {
+        const exported = new RegExp(`export\\s+(const|let|function|async function|class|\{)[^;]*\\b${n}\\b`, 's').test(targetSrc)
+          || new RegExp(`export\\s*\\{[^}]*\\b${n}\\b`, 's').test(targetSrc);
+        if (!exported) { missing++; console.error(`  ✗ ${path.relative(root, file)} → ${n} از ${m[2]}`); }
+      }
+    }
+  }
+  ok(missing === 0, 'همهٔ importها در ماژول‌ها معتبرند', String(missing));
+}
+
 /* ---------------------------------------------------------------- */
 console.log(`\n${passes + failures >= 0 ? '' : ''}`);
 console.log(`\n${failures === 0 ? '✅' : '❌'} ${passes} passed, ${failures} failed\n`);

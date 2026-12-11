@@ -1,7 +1,7 @@
 /* ============================================================================
  * Logs + bot chat transcript
  * ========================================================================== */
-import { h, faNum, clock, timeAgo, jalaliDateString } from '../../core/util.js';
+import { h, faNum, clock } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate } from '../../core/store.js';
 import { ctx } from '../context.js';

@@ -5,12 +5,12 @@
  * admin approves the request. Until approval the bot only accepts this flow.
  * ========================================================================== */
 
-import { RELATION_OPTIONS, PHONE_RE, LIMITS } from '../config.js';
+import { RELATION_OPTIONS, PHONE_RE } from '../config.js';
 import { mutate, addLog } from '../core/store.js';
 import { notifyAdmins } from './router.js';
-import { template, uid, enNum, faNum, pick, truncate } from '../core/util.js';
+import { template, uid, enNum, faNum, pick } from '../core/util.js';
 import { toBaleKeyboard } from '../core/bale.js';
-import { isPositiveId, normalizeId } from '../core/rbac.js';
+import { normalizeId } from '../core/rbac.js';
 
 const DRAFTS = new Map();
 

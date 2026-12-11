@@ -4,7 +4,7 @@
 
 import { mutate, addLog } from '../core/store.js';
 import { toBaleKeyboard } from '../core/bale.js';
-import { faNum, uid, pick, shuffle, truncate, enNum } from '../core/util.js';
+import { faNum, uid, pick, shuffle, truncate } from '../core/util.js';
 import { medalFor } from '../core/points.js';
 
 function normalizeNameLocal(s) {

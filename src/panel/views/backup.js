@@ -3,9 +3,9 @@
  * ========================================================================== */
 import { h, faNum, bytes, timeAgo, jalaliDateString } from '../../core/util.js';
 import { icon } from '../icons.js';
-import { getState, mutate, replaceState, applyBackup } from '../../core/store.js';
+import { getState, mutate, applyBackup } from '../../core/store.js';
 import { ctx } from '../context.js';
-import { pageHead, card, field, textInput, textarea, toast, toastSuccess, toastError, confirmDialog, modal, sectionTitle, empty, download, kvList } from '../ui.js';
+import { pageHead, card, field, textInput, toast, toastSuccess, toastError, confirmDialog, download, kvList } from '../ui.js';
 import { encryptBackup, decryptBackup, exportPlain, storageUsage } from '../../core/storage.js';
 import { APP } from '../../config.js';
 

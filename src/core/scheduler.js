@@ -5,7 +5,7 @@
 
 import { mutate, todayKey, isQuietNow } from './store.js';
 import { normalizeId } from './rbac.js';
-import { template, faNum, jalaliDateString, monthName, pick, uid, nextOccurrenceDays } from './util.js';
+import { faNum, jalaliDateString, monthName, uid, nextOccurrenceDays } from './util.js';
 
 let lastRun = 0;
 

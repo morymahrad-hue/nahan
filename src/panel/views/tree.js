@@ -1,12 +1,12 @@
 /* ============================================================================
  * Family tree — an interactive, beautiful map of the Moradpour family
  * ========================================================================== */
-import { h, faNum, initials, truncate } from '../../core/util.js';
+import { h, faNum } from '../../core/util.js';
 import { icon } from '../icons.js';
-import { getState, mutate } from '../../core/store.js';
-import { ctx } from '../context.js';
-import { pageHead, card, empty, avatar, toast, toastSuccess, field, textInput, select, modal } from '../ui.js';
-import { RELATION_OPTIONS, ROLE_LABELS } from '../../config.js';
+import { getState } from '../../core/store.js';
+
+import { pageHead, card, empty, avatar } from '../ui.js';
+import { ROLE_LABELS } from '../../config.js';
 
 const GROUPS = [
   { id: 'elders', title: 'بزرگان خانواده', emoji: '🌳', match: /پدربزرگ|مادربزرگ/ },

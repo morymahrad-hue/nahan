@@ -5,10 +5,7 @@ import { h, faNum, timeAgo, uid, truncate, pct } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate, addLog } from '../../core/store.js';
 import { ctx } from '../context.js';
-import {
-  pageHead, card, empty, modal, field, textInput, textarea, toast, toastSuccess,
-  confirmDialog, sectionTitle, progressBar, avatar,
-} from '../ui.js';
+import { pageHead, card, empty, modal, field, textInput, toast, toastSuccess, confirmDialog, progressBar } from '../ui.js';
 import { toBaleKeyboard } from '../../core/bale.js';
 import { sendDirect } from '../../core/runtime.js';
 import { normalizeId } from '../../core/rbac.js';

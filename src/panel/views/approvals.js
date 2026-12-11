@@ -5,10 +5,7 @@ import { h, faNum, timeAgo, jalaliDateString } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate, addLog } from '../../core/store.js';
 import { ctx, navigate } from '../context.js';
-import {
-  pageHead, card, avatar, empty, modal, toastSuccess, toast, toastError, confirmDialog,
-  statusPill, tabs, sectionTitle, promptDialog, kvList,
-} from '../ui.js';
+import { pageHead, card, avatar, empty, modal, toastSuccess, toast, confirmDialog, statusPill, tabs, promptDialog, kvList } from '../ui.js';
 import { approveRequest, rejectRequest } from '../../bot/auth.js';
 import { sendDirect } from '../../core/runtime.js';
 import { template } from '../../core/util.js';

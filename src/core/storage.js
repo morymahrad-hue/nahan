@@ -3,7 +3,7 @@
  * ========================================================================== */
 
 import { APP } from '../config.js';
-import { exportData, applyBackup, getState, replaceState } from './store.js';
+import { exportData, applyBackup } from './store.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

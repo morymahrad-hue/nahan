@@ -1,7 +1,7 @@
 /* ============================================================================
  * Events — birthdays, anniversaries with reminders + mini calendar
  * ========================================================================== */
-import { h, faNum, jalaliDateString, monthName, nextOccurrenceDays, JALALI_MONTHS, toJalali, uid } from '../../core/util.js';
+import { h, faNum, monthName, nextOccurrenceDays, JALALI_MONTHS, toJalali, uid } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate, addLog } from '../../core/store.js';
 import { ctx } from '../context.js';
