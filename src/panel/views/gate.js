@@ -156,7 +156,11 @@ function credsForm(host) {
       try {
         const res = await verifyServerPairing({ url, key });
         saveBridgeConfig({ url: res.url, key, remember: remember.checked });
-        const signed = await signIn({ token: '', ownerId: getState().secrets.ownerId || '1', remember: remember.checked, viaServer: res });
+        const ownerId = res.ownerId || getState().secrets.ownerId || '';
+        if (!isPositiveId(ownerId)) {
+          throw Object.assign(new Error('مالک سرور مشخص نیست — OWNER_ID را روی سرور تنظیم کنید.'), { code: 'server' });
+        }
+        const signed = await signIn({ token: '', ownerId, remember: remember.checked, viaServer: res });
         onSuccess.onSuccess(signed.user);
       } catch (e) {
         error = friendlyError(e);
