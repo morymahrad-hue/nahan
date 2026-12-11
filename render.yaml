@@ -11,7 +11,7 @@ services:
   - type: web
     name: moradpour-bot
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     buildCommand: "echo 'no build needed'"
     startCommand: "node server/index.js"
@@ -23,7 +23,7 @@ services:
       - key: OWNER_ID
         sync: false
       - key: PANEL_KEY
-        generateValue: true  # کلید API پنل به‌صورت خودکار تولید می‌شود
+        sync: false          # کلید دلخواه خودتان را وارد کنید (مثلاً 1434129251-owner)
       - key: DATA_DIR
         value: /opt/render/project/src/data
       - key: PLATFORM
