@@ -1,0 +1,19 @@
+{
+  "name": "ربات خانوادهٔ مرادپور",
+  "short_name": "مرادپور",
+  "description": "پنل مدیریت ربات بله برای خانوادهٔ مرادپور",
+  "lang": "fa-IR",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b2b1f",
+  "theme_color": "#0b2b1f",
+  "categories": ["social", "productivity"],
+  "icons": [
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
