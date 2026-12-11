@@ -39,9 +39,21 @@ const stats = { ticks: 0, sent: 0, failed: 0, lastError: '', lastTickAt: 0, mode
 
 /* --------------------------------- client -------------------------------- */
 let client = null;
+let activeToken = TOKEN;
 function getClient() {
-  if (!client) client = createClient({ token: TOKEN, apiBase: ctx.apiBase });
+  if (!client) client = createClient({ token: activeToken || TOKEN, apiBase: ctx.apiBase });
   return client;
+}
+/** Switch to the token the panel supplied (unless env BOT_TOKEN is set). */
+function reloadClient(doc) {
+  const next = TOKEN || String(doc?.settings?.botToken || '').trim();
+  if (!next || next === activeToken) return;
+  activeToken = next;
+  client = null;
+  log(doc, 'info', 'runtime', 'کلاینت ربات با توکن جدید بازسازی شد');
+}
+function tokenReady() {
+  return tokenLooksValid(TOKEN) || tokenLooksValid(String(docCache?.settings?.botToken || ''));
 }
 
 /* ------------------------------- persistence ----------------------------- */
@@ -54,6 +66,7 @@ async function loadBotDoc() {
   // file, or the `bot-state` branch — missing collections must not crash us.
   docCache = normalizeDoc(stored && typeof stored === 'object' ? stored : newBotDoc());
   if (!docCache.seen || typeof docCache.seen !== 'object' || Array.isArray(docCache.seen)) docCache.seen = {};
+  reloadClient(docCache);
   return docCache;
 }
 async function persist(doc) {
@@ -301,6 +314,30 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'POST') {
     const body = await readJson(req);
+    /**
+     * /api/bale — Bot API relay.
+     * The panel calls this; *this server* calls Bale. This is what removes the
+     * need for public CORS proxies (and keeps the token off third-party hosts).
+     */
+    if (path === '/bale') {
+      const method = String(body.method || '').trim();
+      if (!/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(method)) return done({ ok: false, error: 'متد نامعتبر است' });
+      const token = TOKEN || String(doc.settings?.botToken || '').trim();
+      if (!token) return done({ ok: false, error: 'توکن ربات روی سرور تنظیم نشده است (BOT_TOKEN).' });
+      if (method === 'getUpdates') return done({ ok: false, error: 'getUpdates فقط در خود ربات اجرا می‌شود.' });
+      try {
+        const upstream = await fetch(`${ctx.apiBase}${token}/${method}`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body.params || {}),
+        });
+        const raw = await upstream.text();
+        let data;
+        try { data = JSON.parse(raw); } catch { data = { ok: upstream.ok, raw: raw.slice(0, 400) }; }
+        if (!data.ok) return done({ ok: false, error: data.description || 'پاسخ ناموفق از بله', code: 'bale' });
+        return done({ ok: true, result: data.result });
+      } catch (e) {
+        return done({ ok: false, error: 'ارتباط سرور با بله برقرار نشد: ' + e.message, code: 'network' });
+      }
+    }
     if (path === '/send') {
       if (!body.chatId || !body.text) return done({ ok: false, error: 'chatId و text لازم است' });
       enqueue(body.chatId, String(body.text), body.rows);
@@ -333,8 +370,14 @@ async function handleApi(req, res, url) {
       return done({ ok: true });
     }
     if (path === '/sync') {
-      // panel pushes its settings/texts/events/polls/quiz
+      // panel pushes its settings/texts/events/polls/quiz (+ optional token)
       if (body.settings) doc.settings = { ...doc.settings, ...body.settings };
+      if (body.botToken && /^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(String(body.botToken).trim())) {
+        doc.settings.botToken = String(body.botToken).trim();
+        log(doc, 'info', 'panel', 'توکن ربات از پنل روی سرور ثبت شد');
+        // hot-restart the client so a new token takes effect without a redeploy
+        reloadClient(doc);
+      }
       if (body.texts) doc.texts = { ...doc.texts, ...body.texts };
       if (Array.isArray(body.events)) doc.events = body.events;
       if (Array.isArray(body.polls)) doc.polls = body.polls;
@@ -408,6 +451,7 @@ h2{font-size:14px;margin:0 0 10px;color:#a7f3d0}
   <div class="row"><span><code>POST /api/broadcast</code></span><span><code>{text}</code></span></div>
   <div class="row"><span><code>POST /api/approve|reject</code></span><span><code>{id}</code></span></div>
   <div class="row"><span><code>POST /api/sync</code></span><span>فشار تنظیمات از پنل</span></div>
+  <div class="row"><span><code>POST /api/bale</code></span><span>رلهٔ امن Bot API برای پنل</span></div>
   <pre>curl -s -H "x-api-key: $PANEL_KEY" ${PUBLIC_URL || 'http://localhost:' + PORT}/api/status</pre>
 </div>
 <div class="card">
@@ -421,7 +465,8 @@ h2{font-size:14px;margin:0 0 10px;color:#a7f3d0}
 }
 
 function healthPayload() {
-  const ok = Boolean(TOKEN) && tokenLooksValid(TOKEN);
+  const effective = TOKEN || String(docCache?.settings?.botToken || '').trim();
+  const ok = Boolean(effective) && tokenLooksValid(effective);
   return {
     ok,
     status: ok ? 'running' : 'misconfigured',
@@ -434,7 +479,7 @@ function healthPayload() {
     offset,
     duplicates: stats.duplicates || 0,
     lastError: stats.lastError || null,
-    tokenMasked: maskToken(TOKEN),
+    tokenMasked: maskToken(TOKEN || String(docCache?.settings?.botToken || '')),
     time: new Date().toISOString(),
   };
 }

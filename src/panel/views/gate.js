@@ -4,7 +4,8 @@
 import { h } from '../../core/util.js';
 import { icon } from '../icons.js';
 import { getState, mutate } from '../../core/store.js';
-import { signIn, signInDemo } from '../../core/auth.js';
+import { signIn, signInDemo, verifyServerPairing } from '../../core/auth.js';
+import { loadBridgeConfig, saveBridgeConfig } from '../../core/bridge.js';
 
 import { toast } from '../ui.js';
 import { enNum } from '../../core/util.js';
@@ -14,9 +15,19 @@ import { isPositiveId } from '../../core/rbac.js';
 let step = 'creds';
 let busy = false;
 let error = '';
-let form = { token: '', ownerId: '', remember: true };
+let form = { token: '', ownerId: '', remember: true, serverUrl: '', serverKey: '', mode: 'server' };
 
-export function resetGate() { step = 'creds'; busy = false; error = ''; form = { token: getState().secrets.botToken || '', ownerId: getState().secrets.ownerId || '', remember: true }; }
+export function resetGate() {
+  const b = loadBridgeConfig();
+  step = 'creds'; busy = false; error = '';
+  form = {
+    token: getState().secrets.botToken || '', ownerId: getState().secrets.ownerId || '', remember: true,
+    serverUrl: b.url || '', serverKey: b.key || '',
+    // Server pairing is the reliable path (no CORS, no third-party proxies),
+    // so it is the default even before a URL has been saved.
+    mode: b.url || !getState().secrets.botToken ? 'server' : 'token',
+  };
+}
 
 export function renderGate(host) {
   resetGateIfEmpty();
@@ -37,7 +48,7 @@ export function renderGate(host) {
         h('span.ga-chip', '🎮 بازی و خاطره'),
       ]),
     ]),
-    h('div.ga-foot', [icon('shield', 14), ' کلیدها فقط روی مرورگر خود شما ذخیره می‌شوند — هیچ سروری وجود ندارد.']),
+    h('div.ga-foot', [icon('shield', 14), ' بدون سرور: کلیدها فقط در مرورگر شما می‌مانند. با سرور: توکن روی سرور می‌ماند و مرورگر هرگز آن را نمی‌بیند.']),
   ]);
 
   const card = h('div.gate-card');
@@ -71,7 +82,7 @@ export function renderGate(host) {
   ]));
   card.appendChild(h('div.secure-note', [
     icon('lock', 13),
-    h('span', 'توکن ربات مانند رمز است. هرگز آن را در چت یا جای عمومی قرار ندهید. این پنل کاملاً در مرورگر شما اجرا می‌شود.'),
+    h('span', 'توکن ربات مانند رمز است. حالت «سرور» امن‌ترین راه است: توکن فقط روی سرور شما ذخیره می‌شود.'),
   ]));
 
   if (step === 'project') card.appendChild(projectGuide());
@@ -81,8 +92,10 @@ export function renderGate(host) {
 }
 
 function resetGateIfEmpty() {
+  const b = loadBridgeConfig();
   if (!form.token) form.token = getState().secrets.botToken || '';
   if (!form.ownerId) form.ownerId = getState().secrets.ownerId || '';
+  if (!form.serverUrl && b.url) { form.serverUrl = b.url; form.serverKey = b.key || ''; form.mode = 'server'; }
   if (step === 'project') return;
 }
 
@@ -96,6 +109,65 @@ function credsForm(host) {
   const btn = h('button.btn.btn-primary.btn-lg.btn-block', [icon('login', 17), 'اتصال و ورود']);
 
   wrap.appendChild(h('div.steps', [h('i.on'), h('i.on'), h('i')]));
+
+  // ---- connection mode: server (recommended) vs. browser-only token ----
+  const modeRow = h('div.row.gap8', { style: { marginBottom: '14px' } });
+  const mkMode = (id, label, desc) => {
+    const b = h('button.btn.btn-sm' + (form.mode === id ? '.btn-soft' : '.btn-ghost'), {
+      type: 'button',
+      onclick: () => { form.mode = id; error = ''; onSuccess.render(); },
+    }, label);
+    b.title = desc;
+    return b;
+  };
+  modeRow.append(
+    mkMode('server', '🔗 اتصال به سرور', 'توکن روی سرور می‌ماند — امن‌ترین و پایدارترین'),
+    mkMode('token', '🔑 ورود با توکن', 'فقط مرورگر، بدون سرور'),
+  );
+  wrap.appendChild(h('div.field', [h('label', [icon('plug', 14), 'روش اتصال']), modeRow]));
+
+  if (form.mode === 'server') {
+    const urlInput = h('input.input.ltr', { type: 'url', placeholder: 'https://moradpour-bot.onrender.com', value: form.serverUrl });
+    const keyInput = h('input.input.ltr', { type: 'password', placeholder: 'PANEL_KEY', value: form.serverKey, autocomplete: 'off' });
+    wrap.appendChild(h('div.field', [
+      h('label', [icon('globe', 14), 'آدرس سرور']),
+      urlInput,
+      h('div.hint', 'آدرس سروری که ربات ۲۴/۷ روی آن اجرا می‌شود (Render / Fly / Worker / VPS).'),
+    ]));
+    wrap.appendChild(h('div.field', [
+      h('label', [icon('key', 14), 'کلید اتصال (PANEL_KEY)']),
+      keyInput,
+      h('div.hint', 'همان مقداری که به‌عنوان secret با نام PANEL_KEY روی سرور گذاشته‌اید.'),
+    ]));
+    wrap.appendChild(h('label.checkbox-line', { style: { marginBottom: '12px' } }, [remember, ' ' + 'مرا به خاطر بسپار (نشست ۱۲ ساعته)']));
+    if (error) wrap.appendChild(h('div.banner.danger', { style: { marginBottom: '12px' } }, [icon('alert', 15), h('span', error)]));
+    const sBtn = h('button.btn.btn-primary.btn-lg.btn-block', [icon('plug', 17), 'اتصال به سرور']);
+    wrap.appendChild(sBtn);
+    sBtn.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      if (busy) return;
+      const url = urlInput.value.trim();
+      const key = keyInput.value.trim();
+      if (!url) { urlInput.classList.add('invalid'); urlInput.focus(); return; }
+      urlInput.classList.remove('invalid');
+      busy = true; error = '';
+      btn.disabled = true; btn.innerHTML = '';
+      btn.append(h('span.typing', [h('i'), h('i'), h('i')]), ' در حال بررسی سرور…');
+      try {
+        const res = await verifyServerPairing({ url, key });
+        saveBridgeConfig({ url: res.url, key, remember: remember.checked });
+        const signed = await signIn({ token: '', ownerId: getState().secrets.ownerId || '1', remember: remember.checked, viaServer: res });
+        onSuccess.onSuccess(signed.user);
+      } catch (e) {
+        error = friendlyError(e);
+        busy = false;
+        if (btn.isConnected) { btn.disabled = false; btn.innerHTML = ''; btn.append(icon('plug', 17), 'اتصال به سرور'); }
+        onSuccess.render();
+      }
+    });
+    return wrap;
+  }
+
   const platforms = [['bale', 'بله', '🌿'], ['telegram', 'تلگرام', '✈️']];
   const current = getState().settings.platform || 'bale';
   for (const [id, label, emoji] of platforms) {
@@ -154,6 +226,11 @@ function friendlyError(e) {
     cors: 'ارتباط از مرورگر مسدود شد (CORS). چند دقیقهٔ دیگر دوباره تلاش کنید یا از پراکسی جایگزین استفاده کنید.',
     timeout: 'پاسخی از سرور بله دریافت نشد. اتصال اینترنت یا فیلترشکن را بررسی کنید.',
     network: 'خطای شبکه در ارتباط با بله. اتصال خود را بررسی کنید.',
+    relay: 'اتصال به سرور برقرار نشد — آدرس سرور را در «اتصال سرور» بررسی کنید.',
+    auth: 'کلید اتصال سرور (PANEL_KEY) درست نیست.',
+    server: e.message,
+    notoken: 'توکن ربات روی سرور تنظیم نشده است.',
+    cors: 'مرورگر اجازهٔ تماس مستقیم با بله را نداد (CORS). راه‌حل: از حالت «اتصال به سرور» استفاده کنید — امن‌تر و پایدارتر است.',
     api: e.message,
   };
   return map[e.code] || e.message || 'خطای ناشناخته هنگام اتصال.';
