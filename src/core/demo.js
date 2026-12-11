@@ -92,6 +92,23 @@ export function seedDemo() {
       { id: uid('gal'), title: 'کیک تولد آوا', note: 'دست‌پخت خاله مریم.', author: 'مریم', createdAt: now - 50 * 86400000, published: false },
     ];
 
+    st.polls = [
+      { id: uid('poll'), question: 'مقصد پیک‌نیک خانوادگی این بهار کجا باشد؟', options: [
+        { text: 'پارک لاله', votes: [members[3].id, members[5].id, members[9].id] },
+        { text: 'دربند', votes: [members[2].id, members[6].id] },
+        { text: 'خانهٔ پدربزرگ', votes: [members[1].id, members[4].id, members[8].id, members[10].id] },
+      ], status: 'open', createdAt: now - 2 * 86400000, createdBy: 'مالک خانواده' },
+      { id: uid('poll'), question: 'موضوع شب شعر خانوادگی؟', options: [
+        { text: 'حافظ', votes: [members[5].id, members[6].id] },
+        { text: 'سعدی', votes: [members[2].id] },
+        { text: 'شعر آزاد', votes: [members[4].id, members[11].id, members[12].id] },
+      ], status: 'open', createdAt: now - 5 * 86400000, createdBy: 'سارا' },
+      { id: uid('poll'), question: 'زمان جشن تولد مادربزرگ', options: [
+        { text: 'پنجشنبه شب', votes: [members[2].id, members[3].id] },
+        { text: 'جمعه ظهر', votes: [members[1].id] },
+      ], status: 'closed', createdAt: now - 20 * 86400000, createdBy: 'مالک خانواده' },
+    ];
+
     st.guestbook = [
       { id: uid('gb'), name: 'سارا', text: 'خدا را شکر که همه کنار همیم 🌿', at: now - 3600000 },
       { id: uid('gb'), name: 'رضا', text: 'یادش بخیر شب‌های قصه‌گویی پدربزرگ…', at: now - 5 * 3600000 },

@@ -20,6 +20,7 @@ export function mainMenuRows(user) {
     [{ text: '🎮 بازی‌ها', cb: 'menu:games' }, { text: '🖼 گالری', cb: 'menu:gallery' }],
     [{ text: '💬 دفترچه پیام', cb: 'menu:guestbook' }],
     [{ text: '💡 پیشنهاد و ایده', cb: 'menu:suggest' }, { text: '🎲 جایزه خانواده', cb: 'menu:fortune' }],
+    [{ text: '🗳 نظرسنجی', cb: 'menu:polls' }, { text: '🌳 شجره‌نامه', cb: 'menu:tree' }],
     [{ text: '🆘 راهنما', cb: 'menu:help' }, { text: '⚙️ تنظیمات من', cb: 'menu:settings' }],
   ];
   if (['owner', 'admin', 'moderator'].includes(user?.role)) {

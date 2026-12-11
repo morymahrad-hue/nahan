@@ -140,6 +140,18 @@ outbox.length = 0;
 await routerMod.handleUpdate(store.getState(), { update_id: 16, callback_query: { id: 'c4', from: { id: 111222333, first_name: 'سارا' }, message: { message_id: 16, chat: { id: 111222333 } }, data: 'game:quiz:0' } }, reply);
 ok(store.getState().games.scores.some((s) => String(s.memberId) === '111222333' && s.points > 0), 'پاسخ درست امتیاز داد');
 
+console.log('\n▶ Polls');
+store.mutate((st) => { st.polls.push({ id: 'poll1', question: 'کجا بریم؟', options: [{ text: 'پارک', votes: [] }, { text: 'خانه', votes: [] }], status: 'open', createdAt: Date.now(), createdBy: 'ادمین' }); }, 'test');
+outbox.length = 0;
+await routerMod.handleUpdate(store.getState(), upd(17, '/polls'), reply);
+ok(outbox.some((o) => /کجا بریم/.test(o.text)), 'نظرسنجی در ربات دیده می‌شود');
+outbox.length = 0;
+await routerMod.handleUpdate(store.getState(), { update_id: 18, callback_query: { id: 'c5', from: { id: 111222333, first_name: 'سارا' }, message: { message_id: 18, chat: { id: 111222333 } }, data: 'poll:poll1:1' } }, reply);
+ok(store.getState().polls.find((p) => p.id === 'poll1').options[1].votes.includes('111222333'), 'رأی عضو ثبت شد');
+outbox.length = 0;
+await routerMod.handleUpdate(store.getState(), upd(19, '/tree'), reply);
+ok(outbox.some((o) => /شجره‌نامه/.test(o.text)), 'شجره‌نامه در ربات نمایش داده می‌شود');
+
 console.log('\n▶ Panel rendering (jsdom)');
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const appjs = await readFile(path.join(root, 'dist/app.js'), 'utf8');
@@ -185,7 +197,7 @@ ok(doc.body.textContent.includes('داشبورد') || doc.body.textContent.inclu
 ok(doc.querySelectorAll('.nav-item').length >= 15, 'همهٔ مسیرها در منو هستند', String(doc.querySelectorAll('.nav-item').length));
 
 // navigate through every route and make sure the content renders
-const routes = ['bot', 'members', 'approvals', 'events', 'gallery', 'guestbook', 'suggestions', 'messages', 'broadcast', 'notifications', 'games', 'reports', 'admins', 'permissions', 'settings', 'texts', 'menu', 'commands', 'install', 'backup', 'logs', 'help'];
+const routes = ['bot', 'members', 'approvals', 'events', 'polls', 'tree', 'gallery', 'guestbook', 'suggestions', 'messages', 'broadcast', 'notifications', 'games', 'reports', 'admins', 'permissions', 'settings', 'texts', 'menu', 'commands', 'install', 'backup', 'logs', 'help'];
 for (const r of routes) {
   const nav = [...doc.querySelectorAll('.nav-item')].find((n) => n.dataset.route === r);
   if (!nav) { ok(false, `مسیر ${r} در منو نیست`); continue; }

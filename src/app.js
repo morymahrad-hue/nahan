@@ -29,6 +29,8 @@ import { installView } from './panel/views/install.js';
 import { backupView } from './panel/views/backup.js';
 import { logsView } from './panel/views/logs.js';
 import { helpView } from './panel/views/help.js';
+import { pollsView } from './panel/views/polls.js';
+import { treeView } from './panel/views/tree.js';
 
 /* --------------------------------- styles -------------------------------- */
 function injectStyles() {
@@ -46,6 +48,8 @@ const ROUTES = {
   members: membersView,
   approvals: approvalsView,
   events: eventsView,
+  polls: pollsView,
+  tree: treeView,
   gallery: galleryView,
   guestbook: guestbookView,
   suggestions: suggestionsView,

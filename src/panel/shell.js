@@ -17,6 +17,8 @@ export const NAV = [
   { id: 'approvals', label: 'تأیید هویت', icon: 'userCheck', badge: 'pending' },
   { group: 'محتوا و رویدادها' },
   { id: 'events', label: 'مناسبت‌ها', icon: 'calendar' },
+  { id: 'polls', label: 'نظرسنجی', icon: 'flag' },
+  { id: 'tree', label: 'شجره‌نامه', icon: 'layers' },
   { id: 'gallery', label: 'گالری خاطره‌ها', icon: 'image' },
   { id: 'guestbook', label: 'دفترچه پیام', icon: 'book' },
   { id: 'suggestions', label: 'پیشنهادها', icon: 'sparkles' },

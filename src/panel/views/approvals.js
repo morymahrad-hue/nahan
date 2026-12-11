@@ -90,17 +90,25 @@ function requestCard(r) {
   return c;
 }
 
+const approving = new Set();
+
 async function doApprove(r) {
-  const res = approveRequest(getState(), r.id, ctx.user?.name || 'ادمین');
-  if (!res) return toast('این درخواست قبلاً بررسی شده.', { type: 'warn' });
-  addLog('success', 'approvals', `تأیید هویت: ${r.displayName}`);
+  if (approving.has(r.id)) return;
+  approving.add(r.id);
   try {
-    await sendDirect(r.userId, template(getState().settings.approvedText, { name: r.displayName }));
-    toastSuccess(`${r.displayName} تأیید شد و به او اطلاع داده شد.`);
-  } catch (e) {
-    toastSuccess(`${r.displayName} تأیید شد، اما ارسال پیام به او ناموفق بود (شاید هنوز /start نداده).`);
+    const res = approveRequest(getState(), r.id, ctx.user?.name || 'ادمین');
+    if (!res) { toast('این درخواست قبلاً بررسی شده.', { type: 'warn' }); return; }
+    addLog('success', 'approvals', `تأیید هویت: ${r.displayName}`);
+    try {
+      await sendDirect(r.userId, template(getState().settings.approvedText, { name: r.displayName }));
+      toastSuccess(`${r.displayName} تأیید شد و به او اطلاع داده شد.`);
+    } catch (e) {
+      toastSuccess(`${r.displayName} تأیید شد، اما ارسال پیام به او ناموفق بود (شاید هنوز /start نداده).`);
+    }
+    ctx.refresh && ctx.refresh();
+  } finally {
+    approving.delete(r.id);
   }
-  ctx.refresh && ctx.refresh();
 }
 
 async function doReject(r) {

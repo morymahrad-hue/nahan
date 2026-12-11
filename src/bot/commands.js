@@ -76,6 +76,8 @@ export async function route(state, user, sender, chatId, text, msg, reply, meta)
   if (t === '💡 پیشنهاد و ایده' || lower === '/suggest') return startSuggestion(state, user, chatId, reply);
   if (t === '🎲 جایزه خانواده' || lower === '/fortune' || lower === '/dice') return showFortune(state, user, chatId, reply);
   if (t === '⚙️ تنظیمات من' || lower === '/settings') return showSettings(state, user, chatId, reply);
+  if (t === '🗳 نظرسنجی' || lower === '/polls' || lower === '/poll') return showPolls(state, user, chatId, reply);
+  if (t === '🌳 شجره‌نامه' || lower === '/tree' || lower === '/family-tree') return showTree(state, user, chatId, reply);
 
   // free-text flows (quiz answers, suggestion text, guestbook text)
   if (await games.handleText(state, user, sender, chatId, t, reply)) return;
@@ -360,6 +362,21 @@ export async function handleCallback(state, user, sender, chatId, data, reply) {
   if (data === 'menu:settings') { await showSettings(state, user, chatId, reply); return true; }
   if (data === 'menu:fortune') { await showFortune(state, user, chatId, reply); return true; }
 
+  // polls
+  if (data.startsWith('poll:')) {
+    const [, pollId, idx] = data.split(':');
+    const poll = state.polls.find((x) => x.id === pollId);
+    if (!poll || poll.status !== 'open') { await reply(chatId, 'این نظرسنجی بسته شده است.'); return true; }
+    const res = (await import('../panel/views/polls.js')).recordVote(pollId, idx, user.member?.id || user.id, poll.multi);
+    await reply(chatId, `✅ رأی شما ثبت شد:
+<b>${poll.options[Number(idx)]?.text || '—'}</b>`, { keyboard: toBaleKeyboard([[{ text: '🗳 نظرسنجی‌های دیگر', cb: 'menu:polls' }]]) });
+    return true;
+  }
+  if (data === 'menu:polls') { await showPolls(state, user, chatId, reply); return true; }
+
+  // family tree
+  if (data === 'menu:tree') { await showTree(state, user, chatId, reply); return true; }
+
   // games
   if (data.startsWith('game:')) return games.handleCallback(state, user, sender, chatId, data, reply);
 
@@ -394,6 +411,13 @@ export async function handleCallback(state, user, sender, chatId, data, reply) {
 }
 
 /* ------------------------------ user flows ------------------------------- */
+function notifyAdminsLocal(state, text) {
+  const ids = new Set();
+  if (state.secrets.ownerId) ids.add(normalizeId(state.secrets.ownerId));
+  state.admins.forEach((a) => ids.add(normalizeId(a.id)));
+  return [...ids].filter((id) => /^\d{3,}$/.test(id)).map((id) => ({ chatId: id, text }));
+}
+
 const FLOWS = new Map();
 export function setUserFlow(userId, flow) { FLOWS.set(String(userId), { ...flow, at: Date.now() }); }
 export function getUserFlow(userId) {
@@ -432,9 +456,49 @@ async function handlePendingText(state, user, sender, chatId, text, msg, reply) 
     }, 'suggestion');
     clearUserFlow(user.member?.id || user.id);
     await reply(chatId, '💡 پیشنهادت ثبت شد و به ادمین‌ها اطلاع داده می‌شود. سپاس! 🌱', { keyboard: mainMenuInline(user) });
+    const adminsPayload = notifyAdminsLocal(state, `💡 <b>پیشنهاد جدید</b>\nاز: ${user.member?.name || 'عضو'}\n\n${text.slice(0, 500)}`);
+    for (const t of adminsPayload) { try { await reply(t.chatId, t.text); } catch { /* ignore */ } }
     return true;
   }
   return false;
 }
 
-export { mainMenuInline, reviewKeyboard, showHelp, showProfile };
+export { mainMenuInline, reviewKeyboard, showHelp, showProfile, showPolls, showTree };
+
+async function showPolls(state, user, chatId, reply) {
+  const open = (state.polls || []).filter((p) => p.status === 'open');
+  if (!open.length) return reply(chatId, '🗳 هنوز نظرسنجی باز و فعالی نیست. مدیران می‌توان از پنل نظرسنجی بسازند.', { keyboard: backKeyboard() });
+  for (const p of open.slice(0, 5)) {
+    const total = p.options.reduce((a, o) => a + (o.votes || []).length, 0);
+    const kb = toBaleKeyboard(p.options.map((o, i) => [{ text: truncate(o.text, 40), cb: `poll:${p.id}:${i}` }]));
+    await reply(chatId, `🗳 <b>${p.question}</b>
+${faNum(total)} رأی تاکنون
+لطفاً یکی را انتخاب کنید:`, { keyboard: kb });
+  }
+}
+
+async function showTree(state, user, chatId, reply) {
+  const active = state.members.filter((m) => m.status === 'active');
+  const label = user.member?.relation || '';
+  const root = active.find((m) => /پدربزرگ|مادربزرگ|بزرگ/.test(m.relation || '')) || active[0];
+  if (!root) return reply(chatId, '🌳 هنوز اعضایی برای ساختن شجره‌نامه نیست.', { keyboard: backKeyboard() });
+  const groups = new Map();
+  for (const m of active) {
+    if (m.id === root.id) continue;
+    const g = m.relation || 'سایر';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(m.name);
+  }
+  let text = `🌳 <b>شجره‌نامهٔ خانوادهٔ مرادپور</b>
+━━━━━━━━━━━━━━━
+👑 ${root.name} (${root.relation || 'بزرگ خانواده'})
+
+`;
+  for (const [rel, names] of groups) {
+    text += `├ <b>${rel}:</b> ${names.slice(0, 6).join('، ')}${names.length > 6 ? ` و ${faNum(names.length - 6)} نفر دیگر` : ''}
+`;
+  }
+  text += `━━━━━━━━━━━━━━━
+👪 ${faNum(active.length)} عضو فعال${label ? ` • نسبت شما: ${label}` : ''}`;
+  await reply(chatId, text, { keyboard: backKeyboard() });
+}

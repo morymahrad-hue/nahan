@@ -327,6 +327,32 @@ export function dataTable({ columns, rows, onRowClick, emptyText }) {
   return wrap;
 }
 
+/**
+ * Wrap an async click handler with a busy state so double-clicks cannot fire
+ * the action twice. Shows a small spinner in the button while running.
+ */
+export function busyAction(btn, fn) {
+  return async (e) => {
+    if (btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    btn.classList.add('is-busy');
+    const original = btn.innerHTML;
+    btn.style.opacity = '.7';
+    btn.style.pointerEvents = 'none';
+    try {
+      await fn(e);
+    } catch (err) {
+      toast(err?.message || 'خطا', { type: 'error' });
+    } finally {
+      btn.dataset.busy = '';
+      btn.classList.remove('is-busy');
+      btn.style.opacity = '';
+      btn.style.pointerEvents = '';
+      if (btn.isConnected) btn.innerHTML = original;
+    }
+  };
+}
+
 export function iconButton(name, title, onclick, cls = 'btn-ghost') {
   return h(`button.btn.btn-sm.btn-icon.${cls}`, { title, onclick, 'aria-label': title }, [icon(name, 15)]);
 }

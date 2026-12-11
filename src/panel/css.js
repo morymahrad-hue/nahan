@@ -477,4 +477,42 @@ html[data-theme="dark"] .install-num{color:var(--brand)}
 .p10{padding:10px}.p12{padding:12px}.p14{padding:14px}
 .fs12{font-size:12px}.fs13{font-size:13px}.fw8{font-weight:800}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+
+/* ======================= v1.1 additions ================================= */
+.nav-item:focus-visible,.btn:focus-visible,.input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.hero .pill.ok{background:rgba(255,255,255,.16);color:#eafff3;border:1px solid rgba(255,255,255,.25)}
+.hero .pill.warn{background:rgba(255,255,255,.12);color:#fff3cd;border:1px solid rgba(255,255,255,.22)}
+.sidebar .nav-item{transition:background .16s,color .16s,padding .16s}
+.sidebar .nav-item:hover{padding-inline-start:15px}
+.card-head h3 .ico{stroke-width:2}
+.stat .val{background:linear-gradient(180deg,var(--text),color-mix(in srgb,var(--text) 70%,var(--brand)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html[data-theme="dark"] .stat .val{background:linear-gradient(180deg,#fff,#a7f3d0);-webkit-background-clip:text;background-clip:text}
+.hero h2{font-weight:900}
+.quick b .ico{color:var(--brand)}
+.tbl .avatar.sm{box-shadow:0 2px 6px -2px rgba(0,0,0,.25)}
+.empty{border-style:dashed;background:repeating-linear-gradient(135deg,transparent,transparent 8px,color-mix(in srgb,var(--surface-3) 55%,transparent) 8px,color-mix(in srgb,var(--surface-3) 55%,transparent) 16px),var(--surface-2)}
+.gate-card .card{position:relative;overflow:hidden}
+.gate-card .card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#16a34a,#34d399,#facc15)}
+.gate-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0}
+.gate-item b{font-size:12.5px;display:block}
+.gate-item p{margin:2px 0 0;font-size:11.5px;color:var(--text-3);line-height:1.8}
+#glance-status .dot.live{animation:ping 2s infinite}
+.modal-foot .btn{min-width:96px}
+@media print{.sidebar,.topbar,.fab,.toasts{display:none!important}.app{grid-template-columns:1fr}.content{padding:0}}
+
+
+/* ============================ Family tree ============================== */
+.tree-canvas{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px 0 4px}
+.tree-branch{position:relative;padding:12px 16px 12px 12px}
+.tree-branch::before{content:"";position:absolute;inset-inline-start:6px;top:0;bottom:0;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,transparent,var(--line-2) 18%,var(--line-2) 82%,transparent)}
+.tree-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px}
+.tree-head .tree-emoji{font-size:17px}
+.tree-nodes{display:flex;gap:10px;flex-wrap:wrap}
+.tree-node{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:86px;padding:10px 8px;border-radius:14px;
+  background:var(--surface-2);border:1px solid var(--line);transition:.22s;position:relative}
+.tree-node:hover{transform:translateY(-2px);box-shadow:var(--shadow-2);border-color:var(--brand)}
+.tree-name{font-size:11.5px;font-weight:800;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-role{font-size:10px;color:var(--text-3)}
 `;
+
