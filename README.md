@@ -1,254 +1,163 @@
-# Project Nahan (پروژه نهان)
+# 🌿 ربات خانوادهٔ مرادپور
 
-### The Ultimate Serverless Gateway on Cloudflare Workers
+پنل مدیریت کامل برای یک ربات پیام‌رسان **بله** (و تلگرام) که برای یک خانوادهٔ ۳۰ تا ۴۰ نفره طراحی شده است.
+کل پنل **بدون سرور** و **کاملاً درون مرورگر** اجرا می‌شود و روی **GitHub Pages (github.io)** منتشر می‌شود.
 
-**Nahan** (Persian for *Hidden/Concealed*) is a secure, lightweight, and highly customizable reverse proxy that runs entirely on the edge. It transforms your Cloudflare Worker into a powerful, obfuscated gateway using **VLESS** or **Trojan** protocols, managed via a beautiful, self-contained Web UI.
-
-[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-F38020?style=for-the-badge&logo=Cloudflare&logoColor=white)](https://workers.cloudflare.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](./LICENSE)
-[![JavaScript](https://img.shields.io/badge/JavaScript-100%25-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://github.com/itsyebekhe/nahan/blob/main/_worker.js)
-
-> 🇮🇷 [نسخه فارسی / Persian Version](./README_FA.md)
+> 🔐 احراز هویت اجباری برای همهٔ اعضا · ✅ تأیید هویت توسط ادمین · ♾️ موتور همیشه‌روشن با watchdog · 🎉 مناسبت‌ها، گالری، بازی و پیام
 
 ---
 
-## 📖 Table of Contents
+## ✨ قابلیت‌ها
 
-- [Why Nahan?](#-why-nahan)
-- [Key Features](#-key-features)
-- [Prerequisites](#-prerequisites)
-- [Quick Install Options](#-quick-install-options)
-- [Step-by-Step Deployment Guide](#-step-by-step-deployment-guide)
-- [Dashboard Guide](#-dashboard-guide)
-- [Advanced Configuration](#-advanced-configuration)
-- [Useful Resources](#-useful-resources)
-- [Applying Configuration Changes](#-applying-configuration-changes)
-- [FAQ & Troubleshooting](#-faq--troubleshooting)
-- [Contributing](#-contributing)
-- [License](#-license)
+### ورود و امنیت
+- **ورود به پنل با توکن ربات + آیدی عددی مالک** (توکن به‌صورت زنده با بله بررسی می‌شود).
+- توکن و کلیدها **هرگز در کد یا روی GitHub ذخیره نمی‌شوند**؛ فقط در `localStorage` مرورگر شما.
+- نشست ۱۲ ساعته، خروج امن، کلید API داخلی، پشتیبان **رمزنگاری‌شده AES‑256**.
+- **قفل سراسری** ربات با یک کلید.
 
----
+### احراز هویت اعضا (قلب سیستم)
+1. هر کاربر ناشناس `/start` می‌زند و یک ثبت‌نام گام‌به‌گام را طی می‌کند:
+   نام → نسبت خانوادگی → شماره تماس → تاریخ تولد → بازبینی.
+2. درخواست به‌صورت خودکار برای **همهٔ ادمین‌ها** با دکمه‌های «✅ تأیید / ❌ رد / 👤 پروفایل» ارسال می‌شود.
+3. تا زمان تأیید، کاربر هیچ دسترسی‌ای به منو ندارد و فقط وضعیت خود را می‌بیند.
+4. با تأیید: عضو فعال می‌شود، **مناسبت تولدش خودکار ساخته می‌شود** و به او خبر داده می‌شود.
 
-## 🌟 Why Nahan?
-
-Nahan isn't just a proxy script — it's a complete management solution designed for **stealth**, **speed**, and **ease of use**.
-
-- 🛡️ **Hidden in Plain Sight:** Unauthorized access attempts are proxied to legitimate sites (e.g., `ubuntu.com` or `docker.com`), making your gateway look like a regular website to network scanners.
-- ⚡ **Zero Server Cost:** Runs entirely on Cloudflare's free plan. No VPS, no server maintenance.
-- 🎨 **Modern Dashboard:** A fully embedded, mobile-friendly dashboard with Dark/Light modes and dual-language support (English / فارسی).
-- 🤖 **Telegram Bot Integration:** Manage your gateway, check usage, and receive login alerts directly via Telegram.
-- 📡 **Multi-User & Multi-IP:** Generate dedicated subscription links for different users and automatically combine them with clean IP lists.
-- 💾 **D1 SQLite Storage:** Configuration persists in Cloudflare D1 database, eliminating KV write limitations.
-
----
-
-## ✨ Key Features
-
-| Feature | Description |
+### مدیریت خانواده
+| بخش | امکانات |
 |---|---|
-| 🔐 **Dual Protocol** | Switch instantly between **VLESS** (Alpha), **Trojan** (Beta), or **Both** simultaneously |
-| 📱 **QR Code Generation** | Modal-based QR codes for instant mobile client configuration |
-| 👥 **Multi-User Profiles** | Create separate profiles with unique subscription links, per-user nodes, and per-user NAT64 |
-| 🌍 **Clean IP Multiplexer** | Input a list of clean Cloudflare IPs — Nahan auto-generates configs for all of them |
-| 🌐 **NAT64 Support** | Automatic IPv4-to-NAT64-mapped IPv6 conversion with multiple prefix support |
-| ⚙️ **Real-Time Metrics** | View Origin IP, Edge Node location, and run browser-side latency diagnostics |
-| 💾 **D1 SQLite Storage** | All configuration persists in Cloudflare D1 even after code updates |
-| 🚨 **Kill Switch** | Immediately pause all proxy traffic with one click from the dashboard or Telegram |
-| 📊 **Bandwidth Management** | Track per-user upload/download with TB/GB limits and pause/resume controls |
-| 📋 **Activity Logs** | Full history of login attempts and configuration changes |
-| 🔒 **ECH Support** | Toggle Encrypted Client Hello (ECH) parameters in generated client configs |
-| 📦 **Backup & Restore** | Export/import your full configuration as a `.json` file |
-| 🔄 **Auto Update** | Automatic deployment of new versions from GitHub with format and obfuscation options |
-| 🎭 **Configurable Fake Configs** | Customizable fake subscription entries with `{usage}` and `{expiry}` template variables |
-| 🖥️ **Per-User Nodes** | Define custom hostnames per subscriber for multi-region deployments |
-| 🏷️ **Rich Name Strategy** | Config naming with `{FLAG}`, `{COUNTRY}`, `{CITY}`, `{ISP}`, `{HOST}`, `{DATE}`, `{WORKER}` tags |
-| 🌐 **Bilingual Subscription Page** | Subscription info page with full **Persian/Farsi** and **English** support, RTL layout, and dark/light mode toggle |
-| 🤖 **Telegram Bot Management** | Full gateway management via inline Telegram buttons — users, settings, logs, and advanced config |
-| 🔗 **Linked Panels (Other Nodes)** | Connect multiple Nahan panels securely with API Keys for cross-panel management and update propagation |
+| داشبورد | آمار زنده، مناسبت نزدیک، قهرمانان، وضعیت موتور |
+| اعضای خانواده | افزودن/ویرایش/حذف/مسدودسازی، نقش‌ها، ورود گروهی CSV، خروجی CSV، پروفایل کامل |
+| تأیید هویت | صف درخواست‌ها، تأیید تکی و گروهی، رد با دلیل، بازبینی |
+| مناسبت‌ها | تولد/سالگرد/یادبود، تقویم شمسی، یادآوری ۷/۳/۱/۰ روز قبل |
+| گالری خاطره‌ها | لینک یا آپلود عکس، انتشار/پنهان، قصهٔ هر عکس |
+| دفترچه پیام | پیام‌های گرم اعضا + پیام مدیر |
+| پیشنهادها | ایده‌های اعضا با وضعیت بررسی |
+| پیام‌ها | چت خصوصی با هر عضو (از طریق ربات) |
+| پیام همگانی | متن با متغیر `{name}`، مخاطب هدفمند، ارسال تکه‌تکه ایمن، زمان‌بندی |
+| یادآورها | گزارش شبانه، ساعت سکوت، تست یادآور |
+| بازی‌ها | بانک مسابقه، «این کیه؟»، چیستان، حافظهٔ تصویری، قصه‌سازی، جدول امتیاز و نشان‌ها |
+| گزارش‌ها | ترکیب نقش‌ها، وضعیت اعضا، مناسبت‌ها، فعال‌ترین اعضا |
+| مدیران و دسترسی‌ها | افزودن مدیر/ناظر، ماتریس دسترسی |
+| تنظیمات | نام ربات، الزام تأیید، قفل، ظاهر، متن‌ها، منوی ربات |
+| دستورها و کدها | **تولید کد کامل ربات** (Node.js و Cloudflare Worker) با تنظیمات پنل شما |
+| نصب و دامنه | راهنمای انتشار روی github.io و ۲۴/۷ کردن ربات |
+| پشتیبان | رمزنگاری‌شده، JSON، CSV، بازیابی، حجم داده |
+| گزارش فعالیت | رویدادهای سیستم + آرشیو گفتگوی ربات |
 
 ---
 
-## 🔧 Prerequisites
+## 🚀 انتشار روی github.io
 
-- A **Cloudflare account** (free tier is sufficient) — [sign up here](https://dash.cloudflare.com/sign-up)
-- Access to **Workers & Pages** and **D1 SQLite Database** in your Cloudflare Dashboard
-- A modern web browser
-- *(Optional)* A Telegram Bot Token and Chat ID for bot integration
+1. مخزن را روی GitHub ببرید (همین مخزن: `morymahrad-hue/nahan`).
+2. **Settings → Pages → Source** را روی **GitHub Actions** بگذارید.
+3. گردش‌کار `Deploy panel to GitHub Pages` خودکار اجرا می‌شود و پنل منتشر می‌شود:
+   **https://morymahrad-hue.github.io/nahan/**
+4. آدرس را باز کنید، در صفحهٔ ورود **توکن ربات بله** و **آیدی عددی خودتان** را وارد کنید.
+5. در صفحهٔ «اتصال ربات» دکمهٔ **روشن‌کردن موتور** را بزنید. ربات شروع به پاسخ‌دادن می‌کند.
 
----
-
-## 🚀 Quick Install Options
-
-For easier deployment you can use:
-
-- **Telegram Install Bot:** [@itsyebekhebot](https://t.me/itsyebekhebot)
-- **Web Installer:** [https://erpycode.github.io/nahan-installer/](https://erpycode.github.io/nahan-installer/)
-
-Or follow the manual steps below.
+> نیاز به فعال‌سازی دستی Pages فقط یک‌بار است (توکن دسترسی فعلی اجازهٔ خودکارسازی آن را ندارد).
 
 ---
 
-## 🚀 Step-by-Step Deployment Guide
+## 🤖 ساخت ربات در بله
 
-### Step 1: Create a D1 Database
+1. در بله به `@botfather` پیام دهید و `/newbot` بزنید.
+2. توکنی مثل `123456789:AAH…` می‌گیرید → در پنل وارد کنید.
+3. به ربات خود `/id` بدهید تا آیدی عددی‌تان را ببینید → همان را آیدی مالک بگذارید.
 
-1. Log in to the [Cloudflare Dashboard](https://dash.cloudflare.com/).
-2. Go to **Storage and databases** → **D1 SQLite Database**.
-3. Click **Create database**.
-4. Enter a name (e.g. `iot_db`) and click **Create**.
+## 📱 تلگرام هم پشتیبانی می‌شود
 
-### Step 2: Deploy the Worker
-
-1. Go to **Workers & Pages** → **Create application** → **Create Worker**.
-2. Name it (e.g. `nahan-core`) and click **Deploy**.
-3. Click **Edit code**, delete the placeholder, and paste the full content of [`_worker.js`](https://github.com/itsyebekhe/nahan/blob/main/_worker.js).
-4. Click **Save and Deploy**.
-
-### Step 3: Bind the D1 Database
-
-1. Open your Worker → **Settings** → **Bindings** → **Add binding**.
-2. Type: **D1 database**
-3. Variable name: **`IOT_DB`** (must be exact)
-4. Select the database you created → **Save** → **Deploy**.
-
-### Step 4: Access the Dashboard
-
-Open:
-
-```
-https://<your-worker-domain>/sync/dash
-```
-
-> Visiting `/` or `/sync` without `/dash` shows a camouflage page (Ubuntu/Docker). This is intentional.
-
-### Step 5: First-Time Configuration
-
-1. Login with the default master key: `admin`
-2. Immediately go to **System** tab and:
-   - Change **Master Key**
-   - Change **API Route** to a secret path (bookmark the new URL!)
-   - Set or auto-generate **Device UUID**
-3. Click **Update Config**.
+در صفحهٔ «اتصال ربات» پیام‌رسان را روی **تلگرام** بگذارید؛ بقیهٔ کارها یکسان است.
 
 ---
 
-## 🖥️ Dashboard Guide
+## ♾️ «هیچ‌وقت قطع نشه» — سه لایه پایداری
 
-The dashboard includes these main sections:
+1. **موتور داخلی پنل**: polling با بازگشت خودکار (backoff)، watchdog هر ۴۵ ثانیه، ادامه از آخرین
+   `offset` پس از بارگذاری مجدد، ارسال با صف و فاصلهٔ ایمن.
+2. **PWA**: پنل را از منوی مرورگر «افزودن به صفحهٔ اصلی» کنید؛ مثل اپ باز می‌شود و تب پین‌شده کافی است.
+3. **۲۴/۷ واقعی (آماده و تست‌شده)**: سرور مستقل داخل همین مخزن است. فقط **دو مقدار** لازم دارید
+   (`BOT_TOKEN` و `OWNER_ID`) که در Secrets میزبان گذاشته می‌شوند — نه در کد.
 
-| Tab | Purpose |
-|---|---|
-| **Overview** | User summary cards, traffic stats, and update banner |
-| **Endpoints** | Connection URIs, QR codes, and subscription links |
-| **Metrics** | Live usage, Origin IP, Edge Node (Colo), latency diagnostics |
-| **System** | Core settings (protocol, UUID, API Route, Master Key, ports, Auto-Update, Panel API Keys, Backup) |
-| **Advanced** | Clean IPs, Linked Panels, Multi-User, Telegram, Kill Switch, ECH, NAT64, etc. |
-| **Logs** | Login attempts and configuration change history |
-| **Clients** | Visual multi-user management |
-| **Help** | Built-in help and FAQ |
+> در حالت مرورگری، اگر تب بسته شود موتور متوقف می‌شود؛ این محدودیت ذاتی مرورگر است.
+> برای پایداری کامل، سرور ۲۴/۷ را روشن کنید (پایین را ببینید).
 
 ---
 
-## 🔩 Advanced Configuration
+## ♾️ اجرای واقعی ۲۴/۷ (سرور مستقل)
 
-### Clean IP Multiplexer
+پنل یک صفحهٔ استاتیک است و نمی‌تواند ربات را زنده نگه دارد. کنار پنل، یک **سرور کامل و بدون وابستگی**
+در همین مخزن هست که مستقل از مرورگر کار می‌کند و پنل از طریق صفحهٔ **«اتصال سرور»** به آن وصل می‌شود.
 
-In **Advanced** → **Clean IPs**, enter one IP (or `IP#Name`) per line. The subscription will contain a separate config for each IP.
+| گزینه | هزینه | مناسب برای |
+|---|---|---|
+| **GitHub Actions** (`.github/workflows/bot.yml`) | رایگان (مخزن Public) | شروع سریع، بدون کارت بانکی |
+| **Cloudflare Workers** (`worker/`, `wrangler.toml`) | رایگان | پایدارترین ۲۴/۷ با وب‌هوک |
+| **Render / Fly / Docker** (`render.yaml`, `fly.toml`, `Dockerfile`) | رایگان محدود / کم‌هزینه | کنترل کامل و لاگ زنده |
 
-**Recommended tools for finding Clean IPs:**
-- GitHub: [senpaiscanner](https://github.com/senpaiscanner)
-- Telegram: [@itsZetaBot](https://t.me/itsZetaBot)
+### راه‌اندازی در ۳ قدم (GitHub Actions)
 
-### Relay IP
-
-Recommended bot: [@nahanproxyipbot](https://t.me/nahanproxyipbot)
-
-### Linked Panels (Other Nodes)
-
-Connect external Nahan panels using **URL + API Key** for cross-panel management and update propagation.  
-(Legacy `slaveNodes` / Cascade fields are automatically migrated to `linkedPanels`.)
-
-### Multi-User Profiles
-
-Format (one per line):
-
-```
-<uuid>:Username
+```text
+1) Settings → Secrets and variables → Actions → New repository secret
+     BOT_TOKEN = 123456789:AAH...      ← توکن ربات بله
+     OWNER_ID  = 700000001             ← آیدی عددی شما
+2) Actions → bot-always-on → Run workflow
+3) پنل → «اتصال سرور» → تست اتصال         (برای Worker/Render)
 ```
 
-Access: `https://<worker>/sync/sub?sub=Username`
+**چرا پایدار است؟** هر جاب GitHub حداکثر ۶ ساعت عمر دارد؛ `cron` هر ۵ دقیقه نوبت تازه می‌فرستد و
+`tools/bot-actions.mjs` وضعیت (اعضا، درخواست‌ها، امتیازها) را در شاخهٔ `bot-state` ذخیره و
+بازیابی می‌کند، پس هیچ داده‌ای گم نمی‌شود. اگر سرور crash کند، سرپرست دوباره بالا می‌آوردش.
 
-### Telegram Bot
+```bash
+# اجرای محلی برای آزمون
+BOT_TOKEN=... OWNER_ID=... PANEL_KEY=test node server/index.js
+# → http://localhost:8080/health
+```
 
-1. Create a bot via [@BotFather](https://t.me/botfather)
-2. Get Chat ID from [@userinfobot](https://t.me/userinfobot)
-3. Enter Token + Chat ID in Advanced tab and save
-
-Commands: `/status`, `/pause` (Kill Switch)
-
-### Kill Switch
-
-Toggle in Advanced (or send `/pause` via Telegram) to immediately stop all proxy traffic while keeping the worker alive.
+📖 **راهنمای کامل هر سه گزینه، متغیرهای محیطی، API پل و نکات امنیتی:** [`docs/ALWAYS_ON.md`](docs/ALWAYS_ON.md)
 
 ---
 
-## 🔗 Useful Resources
+## 🛠 توسعه
 
-| Purpose | Resource |
-|---|---|
-| Clean IP finder | [senpaiscanner](https://github.com/senpaiscanner) · [@itsZetaBot](https://t.me/itsZetaBot) |
-| Relay IP | [@nahanproxyipbot](https://t.me/nahanproxyipbot) |
-| Easy Install (Telegram) | [@itsyebekhebot](https://t.me/itsyebekhebot) |
-| Web Installer | [erpycode.github.io/nahan-installer](https://erpycode.github.io/nahan-installer/) |
+```bash
+npm install
+npm run dev      # build + serve on http://localhost:4173
+npm run build    # بستهٔ استاتیک در ./dist
+npm test         # ۱۳۹ تست پنل (منطق ربات + رندر ۲۶ صفحه با jsdom)
+npm run check    # بارگذاری همهٔ ماژول‌ها
+npm run server:worker      # ۲۶ تست Cloudflare Worker (وب‌هوک + KV + cron)
+npm run server:test        # ۵۴ تست اجرای واقعی سرور Node (ثبت‌نام → تأیید → بازی → رأی → ری‌استارت)
+npm run server:supervisor  # ۱۴ تست رفتار ۲۴/۷ (crash-restart + ذخیره/بازیابی در bot-state)
+npm run test:all           # همهٔ بالا با هم — ۲۳۳ بررسی
+```
 
----
+```
+src/
+├── app.js                  # نقطه ورود، روتر، gate
+├── config.js               # تنظیمات، داده‌های اولیه، متادیتا
+├── theme.js                # توکن‌های طراحی (روشن/تیره)
+├── core/                   # store, bale client, runtime, scheduler, rbac, auth, storage, points, configExport, bridge
+├── bot/                    # router, auth (ثبت‌نام), commands, games, menu
+└── panel/                  # ui kit, icons, shell, css, views/*
 
-## 💾 Applying Configuration Changes
+server/                     # سرور همیشه‌روشن Node (بدون وابستگی) + engine/bridge/api
+worker/                     # نسخهٔ Cloudflare Workers (وب‌هوک + KV + cron)
+tools/bot-actions.mjs       # سرپرست ۲۴/۷ برای GitHub Actions (crash-restart + ذخیرهٔ وضعیت)
+docs/ALWAYS_ON.md           # راهنمای کامل استقرار
+```
 
-After changing anything in **System** or **Advanced**:
-
-1. Click **Update Config** at the bottom.
-2. Wait for “Syncing…” then the page reloads.
-
-If you changed the API Route, the page redirects to the new path — bookmark it.
-
----
-
-## ❓ FAQ & Troubleshooting
-
-**`⚠️ IOT_DB namespace missing!`**  
-→ D1 binding is missing or the variable name is not exactly `IOT_DB`. Fix in Worker Settings → Bindings and redeploy.
-
-**Root URL shows Ubuntu/Docker**  
-→ Expected behavior. Always use `/sync/dash` (or your custom API Route + `/dash`).
-
-**Forgot Master Key or API Route**  
-→ Check values in the D1 Console (`sys_config` key).
-
-**Free plan limits**  
-→ 100,000 requests/day. Monitor via Cloudflare Analytics integration in Advanced.
+**بدون وابستگی در زمان اجرا** — تنها devDependencyها: `esbuild` و `jsdom`.
 
 ---
 
-## 🤝 Contributing
+## 🔐 نکات امنیتی
 
-1. Fork the repository
-2. Create a branch
-3. Make your changes
-4. Open a Pull Request
-
----
-
-## 📄 License
-
-MIT License — see [LICENSE](./LICENSE)
+- توکن ربات مثل رمز است؛ آن را در چت یا جای عمومی نگذارید.
+- داده‌ها فقط در مرورگر شما هستند؛ برای انتقال از «پشتیبان رمزنگاری‌شده» استفاده کنید.
+- اگر توکن لو رفت، از بله توکن را revoke و در پنل جایگزین کنید.
 
 ---
 
-<div align="center">
-
-Made with ❤️ by the Open Source Community
-
-[⭐ Star this repo](https://github.com/itsyebekhe/nahan) · [🐛 Report a bug](https://github.com/itsyebekhe/nahan/issues) · [🇮🇷 نسخه فارسی](./README_FA.md)
-
-</div>
+ساخته‌شده با ❤️ برای خانوادهٔ مرادپور

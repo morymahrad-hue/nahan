@@ -1,0 +1,30 @@
+# ============================================================================
+# Render — استقرار با یک کلیک (Free/Starter)
+#   ۱) این فایل را در ریشهٔ مخزن نگه دارید (همین‌جاست)
+#   ۲) Render → New → Blueprint → مخزن morymahrad-hue/nahan را انتخاب کنید
+#   ۳) مقادیر BOT_TOKEN و OWNER_ID را در فرم پر کنید; Deploy
+# رایگان بودن: سرویس Free پس از ۱۵ دقیقه بی‌کاری می‌خوابد → برای ۲۴/۷ واقعی
+# از پلن Starter استفاده کنید یا از GitHub Actions (فایل .github/workflows/bot.yml
+# با حالت restart loop) بهره ببرید.
+# ============================================================================
+services:
+  - type: web
+    name: moradpour-bot
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: "echo 'no build needed'"
+    startCommand: "node server/index.js"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: BOT_TOKEN
+        sync: false          # مقدار را در داشبورد وارد کنید (secret)
+      - key: OWNER_ID
+        sync: false
+      - key: PANEL_KEY
+        generateValue: true  # کلید API پنل به‌صورت خودکار تولید می‌شود
+      - key: DATA_DIR
+        value: /opt/render/project/src/data
+      - key: PLATFORM
+        value: bale

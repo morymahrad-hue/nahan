@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.arena/
+tmp/
+
+# always-on server runtime state
+data/
+.state-restore/
+.state-snapshot/
+bot-not-configured.txt
