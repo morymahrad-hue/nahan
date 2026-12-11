@@ -104,6 +104,16 @@ async function main() {
   ok('/api/broadcast به همه می‌فرستد', bcast.body.ok && bcast.body.sent === 1);
   ok('/api/broadcast جایگزینی {name} را انجام می‌دهد', fake.state.messages.some((m) => /درود مینا/.test(m.text)));
 
+  // relay: the panel sends Bot API calls through the Worker (token stays here)
+  const relay = await json('/api/bale', { method: 'POST', headers: { 'x-api-key': 'panel-secret-xyz', 'content-type': 'application/json' }, body: JSON.stringify({ method: 'getMe', params: {} }) });
+  ok('/api/bale رله getMe را برمی‌گرداند', relay.body.ok && relay.body.result?.is_bot === true, JSON.stringify(relay.body).slice(0, 120));
+  const relaySend = await json('/api/bale', { method: 'POST', headers: { 'x-api-key': 'panel-secret-xyz', 'content-type': 'application/json' }, body: JSON.stringify({ method: 'sendMessage', params: { chat_id: member, text: 'از طریق رله' } }) });
+  ok('/api/bale پیام می‌فرستد', relaySend.body.ok && fake.state.messages.some((m) => /از طریق رله/.test(m.text)));
+  const relayNoKey = await json('/api/bale', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method: 'getMe' }) });
+  ok('/api/bale بدون کلید رد می‌شود', relayNoKey.body.ok !== true);
+  const relayUpdates = await json('/api/bale', { method: 'POST', headers: { 'x-api-key': 'panel-secret-xyz', 'content-type': 'application/json' }, body: JSON.stringify({ method: 'getUpdates' }) });
+  ok('/api/bale دریافت getUpdates را رد می‌کند', relayUpdates.body.ok !== true);
+
   const sync = await json('/api/sync', {
     method: 'POST', headers: { 'x-api-key': 'panel-secret-xyz', 'content-type': 'application/json' },
     body: JSON.stringify({ polls: [{ id: 'p1', question: 'غذای پیک‌نیک؟', status: 'open', options: [{ text: 'قورمه', votes: [] }, { text: 'کباب', votes: [] }] }], texts: { welcome: 'درود بر {name} 🌿' } }),
