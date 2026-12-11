@@ -295,6 +295,63 @@ console.log('\n▶ Demo mode');
 }
 
 
+
+console.log('\n▶ Encryption round-trip (AES-256)');
+{
+  const storage = await import(path.join(root, 'src/core/storage.js'));
+  const enc = await storage.encryptBackup('رمز-قوی-۱۲۳', { includeSecrets: true });
+  ok(enc.includes('moradpour-encrypted-v1') && enc.includes('AES-GCM'), 'فایل رمزنگاری‌شده ساخته شد');
+  ok(!enc.includes('moradpour_family_bot') && !enc.includes('999999999'), 'محتوای فایل رمزنگاری‌شده قابل خواندن نیست');
+  const dec = await storage.decryptBackup('رمز-قوی-۱۲۳', enc);
+  ok(dec && dec.settings && Array.isArray(dec.members), 'رمزگشایی با گذرواژهٔ درست موفق بود');
+  let failed = false;
+  try { await storage.decryptBackup('رمز-اشتباه', enc); } catch { failed = true; }
+  ok(failed, 'گذرواژهٔ اشتباه رد می‌شود');
+}
+
+console.log('\n▶ Code generation (bot blueprint)');
+{
+  const gen = await import(path.join(root, 'src/core/configExport.js'));
+  const nodeBot = gen.generateNodeBot(store.getState());
+  ok(nodeBot.includes('getUpdates') && nodeBot.includes('approve') && nodeBot.includes('CONFIG'), 'کد Node.js ربات تولید شد');
+  ok(nodeBot.includes('tapi.bale.ai'), 'کد به API بله متصل است');
+  const worker = gen.generateWorker(store.getState());
+  ok(worker.includes('export default') && worker.includes('BOT_TOKEN'), 'کد Cloudflare Worker تولید شد');
+  const snippets = gen.generateApiSnippets(store.getState());
+  ok(snippets.send.includes('tapi.bale.ai') && snippets.webhook.includes('setWebhook'), 'قطعه‌کدهای cURL تولید شدند');
+  // the generated Node bot must be syntactically valid JavaScript
+  const { execSync } = await import('node:child_process');
+  const tmp = path.join(root, 'tmp-gen.mjs');
+  const fs = await import('node:fs/promises');
+  await fs.writeFile(tmp, nodeBot);
+  let syntaxOk = true;
+  try { execSync(`node --check ${JSON.stringify(tmp)}`, { stdio: 'pipe' }); } catch (e) { syntaxOk = false; console.error(String(e.stderr || e.message).slice(0, 300)); }
+  await fs.unlink(tmp).catch(() => {});
+  ok(syntaxOk, 'کد تولیدی Node.js از نظر نحوی معتبر است');
+  await fs.writeFile(tmp, worker);
+  syntaxOk = true;
+  try { execSync(`node --check ${JSON.stringify(tmp)}`, { stdio: 'pipe' }); } catch { syntaxOk = false; }
+  await fs.unlink(tmp).catch(() => {});
+  ok(syntaxOk, 'کد تولیدی Worker از نظر نحوی معتبر است');
+}
+
+console.log('\n▶ Scheduler & persistence');
+{
+  const scheduler = await import(path.join(root, 'src/core/scheduler.js'));
+  let dispatched = 0;
+  const io = { send: async () => { dispatched++; }, notify: () => [] };
+  store.mutate((st) => { st.members.push({ id: '555000111', name: 'عضو تست', role: 'member', status: 'active' }); }, 'test');
+  await scheduler.runScheduler(store.getState(), io);
+  ok(true, 'زمان‌بند بدون خطا اجرا شد');
+  // export/import round trip
+  const exportMod = await import(path.join(root, 'src/core/storage.js'));
+  const plain = JSON.parse(exportMod.exportPlain({ includeSecrets: false }));
+  ok(!plain.secrets.botToken || !plain.secrets.botToken.startsWith('1234'), 'پشتیبان ساده توکن را ماسک می‌کند');
+  ok(plain.members.length > 0 && plain.settings, 'پشتیبان شامل داده‌های اصلی است');
+  store.applyBackup(plain);
+  ok(store.getState().members.length === plain.members.length, 'بازیابی پشتیبان داده را برمی‌گرداند');
+}
+
 console.log('\n▶ Module exports (every export resolves)');
 {
   let missing = 0;
